@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NOT LOADED since Fix-repair v368: replaced by models/hide_dev_extras.py (_get_view), which hides
+     these elements only when present. Kept for reference; do not re-add to the manifest. -->
+<!--
+    Hide standard-Odoo res.partner fields that don't render on CDB.
+
+    Fields all come from modules Dev has but CDB doesn't (membership,
+    crm_partner_assign, account_avatax, l10n_us_1099, event, certifications,
+    account_sepa_direct_debit, base_vat, website_partner_tag, delivery_ups,
+    account_peppol_verification_label, etc). Functionality preserved in DB,
+    only UI hidden. Reversal: delete this view record.
+
+    High priority (200) so our attribute overrides run AFTER lower-priority
+    addon inherits that add these fields.
+
+    Xpath choices were verified against Dev's composed arch via RPC (post-
+    v344 crash where `//button[field[@name='X']]` failed - stat buttons in
+    Odoo 17 use `<field>` as a direct child but xpath predicate needs full
+    element name).
+
+    NOT hidden here (CDB shows these):
+      * peppol_eas / peppol_endpoint / ubl_cii_format (from account_edi_ubl_cii)
+      * days_sales_outstanding, on_time_rate (standard partner metrics)
+-->
+<odoo>
+  <record id="view_partner_form_hide_dev_extras" model="ir.ui.view">
+    <field name="name">res.partner.form.hide.dev.extras</field>
+    <field name="model">res.partner</field>
+    <field name="inherit_id" ref="base.view_partner_form"/>
+    <field name="priority">200</field>
+    <field name="arch" type="xml">
+
+      <!-- Whole tabs / groups (CDB doesn't have these at all) -->
+
+      <!-- Membership tab (from `membership` module) -->
+      <xpath expr="//page[@name='membership']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+
+      <!-- Partner assignment review group (from `crm_partner_assign`) -->
+      <xpath expr="//group[@name='group_partner_activation_review']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+
+      <!-- Smart buttons: Events, Certifications, SDD mandates.
+           Certifications button has 2 sibling copies (one for is_company,
+           one for not is_company) but Odoo dedupes by name so a single
+           attribute override on name='action_view_certifications' hits both. -->
+      <xpath expr="//button[@name='action_event_view']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//button[@name='action_view_certifications']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//button[@name='account_sepa_direct_debit.account_sepa_direct_debit_partner_mandates']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+
+      <!-- Individual field hides. Some field names appear at multiple arch
+           locations (root + inside a group) — xpath //field[@name='X']
+           setting attributes hits both instances. -->
+
+      <!-- account_peppol_verification_label: only this peppol-related field
+           is CDB-absent. Others in the electronic_invoicing group (peppol_eas,
+           peppol_endpoint, ubl_cii_format) DO exist on CDB — keep visible. -->
+      <xpath expr="//field[@name='account_peppol_verification_label']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+
+      <!-- account_sepa_lei sits in accounting_misc group (not
+           electronic_invoicing). Hide the field, keep the group. -->
+      <xpath expr="//field[@name='account_sepa_lei']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+
+      <!-- Avatax / avalara fields (US/Canada only on Dev, absent on CDB) -->
+      <xpath expr="//field[@name='avatax_unique_code']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//field[@name='avalara_partner_code']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//field[@name='avalara_exemption_id']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+
+      <!-- l10n_us_1099 -->
+      <xpath expr="//field[@name='box_1099_id']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+
+      <!-- Standard misc-group fields absent from CDB -->
+      <xpath expr="//field[@name='citizen_identification']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//field[@name='ebay_id']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//field[@name='global_location_number']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//field[@name='website_tag_ids']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+
+      <!-- Root / address-level extras -->
+      <xpath expr="//field[@name='city_id']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//field[@name='vies_valid']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+
+      <!-- Delivery / UPS -->
+      <xpath expr="//field[@name='property_ups_carrier_account']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+
+      <!-- Second-instance hides. Odoo view inheritance applies each
+           <xpath position="attributes"> to only the FIRST matching node,
+           so fields that appear twice in the composed arch need a [2]
+           positional predicate for the second instance. All these second
+           instances are conditionally hidden at runtime (city_id when not
+           country_enforce_cities, global_location_number when type!=delivery,
+           property_ups_carrier_account when not bill_my_account, second
+           action_view_certifications with is_company guard) so the visual
+           impact is nil today, but the audit still flags them until
+           unconditionally hidden. -->
+      <xpath expr="(//field[@name='account_peppol_verification_label'])[2]" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="(//field[@name='city_id'])[2]" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="(//field[@name='global_location_number'])[2]" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="(//field[@name='property_ups_carrier_account'])[2]" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="(//button[@name='action_view_certifications'])[2]" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+
+    </field>
+  </record>
+</odoo>

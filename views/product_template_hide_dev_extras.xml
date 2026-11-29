@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NOT LOADED since Fix-repair v368: replaced by models/hide_dev_extras.py (_get_view), which hides
+     these elements only when present. Kept for reference; do not re-add to the manifest. -->
+<!--
+    Hide product.template fields/pages/buttons present on Dev but absent
+    on CDB. All from standard Odoo modules that Dev has installed but CDB
+    doesn't (ebay_sale, sale_renting, product_avatax, product_base_unit,
+    pos_self_order, product_taxcloud, sale_ebay).
+
+    Functionality preserved (fields stay in DB); only UI is hidden.
+    Reversal: delete this view record.
+
+    Priority 200 so we override lower-priority addon inherits.
+    All 17 xpaths pre-flighted against Dev's composed arch (see task #115
+    audit). compare_list_price occurs at 2 arch positions — hitting both
+    via [1]/[2] positional predicates.
+-->
+<odoo>
+  <record id="view_product_template_form_hide_dev_extras" model="ir.ui.view">
+    <field name="name">product.template.form.hide.dev.extras</field>
+    <field name="model">product.template</field>
+    <field name="inherit_id" ref="product.product_template_only_form_view"/>
+    <field name="priority">200</field>
+    <field name="arch" type="xml">
+
+      <!-- Whole tabs -->
+      <xpath expr="//page[@name='ebay_sale']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//page[@name='pricing']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+
+      <!-- eBay header buttons -->
+      <xpath expr="//button[@name='push_product_ebay']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//button[@name='relist_product_ebay']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//button[@name='revise_product_ebay']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//button[@name='end_listing_product_ebay']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+
+      <!-- Smart buttons for modules CDB doesn't use -->
+      <xpath expr="//button[@name='action_view_rentals']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//button[@name='action_view_offers']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//button[@name='action_view_storage_category_capacity']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+
+      <!-- Individual fields -->
+      <xpath expr="//field[@name='base_unit_count']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//field[@name='base_unit_id']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//field[@name='base_unit_name']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//field[@name='base_unit_price']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//field[@name='avatax_category_id']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//field[@name='description_self_order']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//field[@name='tic_category_id']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+
+      <!-- compare_list_price appears at 2 arch positions - hit both. -->
+      <xpath expr="(//field[@name='compare_list_price'])[1]" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="(//field[@name='compare_list_price'])[2]" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+
+      <!-- Slice 4.1: additional 14 fields still visible after v349
+           (all Dev-only modules that CDB doesn't use: intrastat,
+           email_template, pricer, product_add_mode, rental, self-order,
+           unspsc, subcontractor, optional_products, package_type). -->
+      <xpath expr="//field[@name='email_template_id']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//field[@name='intrastat_origin_country_id']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//field[@name='intrastat_supplementary_unit']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//field[@name='intrastat_supplementary_unit_amount']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <!-- SKIPPED: is_subcontractor - lives in variant_seller_ids nested
+           tree column (optional='hide'). Not visible by default; hidden
+           behind Purchase-tab optional-columns menu. Low ROI to hide. -->
+      <!-- SKIPPED: package_type_id - lives in an embedded sub-tree view
+           inside the packaging_ids inline notebook page. RPC get_view()
+           surfaces it in the composed arch but our inherit on primary
+           view 746 (product.product_template_only_form_view) cannot
+           reach into the sub-tree (v353 attempt failed with "cannot be
+           located in parent view"). Fixing needs a separate inherit
+           targeting the sub-tree view directly (probably
+           stock.product_packaging_tree_view). Deferred. -->
+      <xpath expr="//field[@name='optional_product_ids']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//field[@name='pricer_store_id']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="//field[@name='pricer_tag_ids']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <!-- SKIPPED: self_order_available - added to views 4725 (POS)
+           and 4729 (tree) which are separate view trees, not in view
+           746's inheritance chain. Would need a separate inherit
+           targeting those views. -->
+
+      <xpath expr="//field[@name='unspsc_code_id']" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+
+      <!-- Duplicate-instance fields (intrastat_code_id, product_add_mode,
+           rent_ok each occur at 2 arch positions). Hit both. -->
+      <xpath expr="(//field[@name='intrastat_code_id'])[1]" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="(//field[@name='intrastat_code_id'])[2]" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="(//field[@name='product_add_mode'])[1]" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="(//field[@name='product_add_mode'])[2]" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="(//field[@name='rent_ok'])[1]" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+      <xpath expr="(//field[@name='rent_ok'])[2]" position="attributes">
+        <attribute name="invisible">1</attribute>
+      </xpath>
+
+    </field>
+  </record>
+</odoo>
