@@ -205,7 +205,7 @@ class AccountMove(models.Model):
             # Fields-disable branch: freeze the invoice form once it
             # is Confirmed (state='posted'). Odoo core respects
             # state=posted for most account.move fields, but Studio-
-            # added x_studio_* fields and any other view-arch
+            # added fields and any other view-arch
             # additions don't consistently honour it — leaving room
             # for post-post edits to drift the invoice header data
             # away from the accounting entries it's now anchored to.

@@ -121,7 +121,7 @@ record._repair_validate_cancelled_on_unlink()
     <function model="helpdesk.ticket" name="_migrate_studio_stage_validation_cluster_to_base"/>
     <!-- Complete Cluster 6 (Audit slots) Studio-to-Python migration:
          same treatment for the 29 simple writable audit fields —
-         stage_date, 10 x_studio_created_by_N / _created_on_N
+         stage_date, 10 created_by_N / created_on_N
          pairs, and the four factory + four sales-centre shipment
          audit fields. Idempotent. -->
     <function model="helpdesk.ticket" name="_migrate_studio_audit_cluster_to_base"/>

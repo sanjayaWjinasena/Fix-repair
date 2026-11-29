@@ -1,6 +1,6 @@
 """Post-install cleanup hook for Fix-repair.
 
-Once the 12 res.partner x_studio_* fields ported in v225 have Python
+Once the 12 res.partner Studio fields ported in v225 have Python
 declarations here, the `studio_customization` ir.model.data (xmlid) rows
 that used to own them are pure duplicate metadata. This hook removes
 those redundant xmlids so `ir.model.fields.modules` no longer reads
@@ -83,7 +83,7 @@ def strip_studio_xmlids_for_ported_fields(env):
 
     _logger.info(
         "Fix-repair: unlinking %d studio_customization xmlids for the "
-        "res.partner x_studio_* fields now owned by Fix-repair.",
+        "res.partner Studio fields now owned by Fix-repair.",
         len(stale),
     )
     stale.unlink()
@@ -108,7 +108,7 @@ def load_post_init_view_files(env):
     (they define the full repair-flow field layout on
     helpdesk.ticket). The gate was defensive when the arches used
     to hit fields that weren't Python-declared; the field audit
-    (2026-08-12) confirmed all 91 x_studio_* refs already have
+    (2026-08-12) confirmed all 91 Studio field refs already have
     Python declarations in Fix-repair (state=base), so loading is
     safe on both envs.
     """

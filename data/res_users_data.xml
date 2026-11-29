@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Migrate the four x_studio_* location fields on res.users
+    <!-- Migrate the four Studio location fields on res.users
          (source_location, source_location_1, virtual_location,
          virtual_location_1). helpdesk.ticket's related chains walk
          through these. Idempotent. -->

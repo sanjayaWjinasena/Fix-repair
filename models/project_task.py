@@ -41,7 +41,7 @@ class ProjectTask(models.Model):
     # ─────────────────────────────────────────────────────────────────
     # Studio-owned repair fields migrated to Python
     # ─────────────────────────────────────────────────────────────────
-    # These 13 x_studio_* fields on project.task are READ by the
+    # These 13 Studio fields on project.task are READ by the
     # Cluster 5 helpdesk.ticket stage-validation computes and by
     # Cluster 8's material_availability / re_estimate_status computes.
     # Migration completes the field ownership graph for the helpdesk
@@ -215,19 +215,19 @@ class ProjectTask(models.Model):
 
     def _compute_valid_invoiced_so(self):
         for rec in self:
-            valid, valid2 = self._fix_repair_compute_x_studio_valid_invoiced_so_part_1()
-            valid = self._fix_repair_compute_x_studio_valid_invoiced_so_part_2(
+            valid, valid2 = self._fix_repair_compute_valid_invoiced_so_part_1()
+            valid = self._fix_repair_compute_valid_invoiced_so_part_2(
                 rec, valid2
             )
-            self._fix_repair_compute_x_studio_valid_invoiced_so_part_3(rec, valid)
+            self._fix_repair_compute_valid_invoiced_so_part_3(rec, valid)
 
-    def _fix_repair_compute_x_studio_valid_invoiced_so_part_1(self):
+    def _fix_repair_compute_valid_invoiced_so_part_1(self):
         """Part of _compute_valid_invoiced_so."""
         valid = False
         valid2 = False
         return valid, valid2
 
-    def _fix_repair_compute_x_studio_valid_invoiced_so_part_2(self, rec, valid2):
+    def _fix_repair_compute_valid_invoiced_so_part_2(self, rec, valid2):
         """Part of _compute_valid_invoiced_so."""
         if rec.sale_order_id.id:
             if (
@@ -288,14 +288,14 @@ class ProjectTask(models.Model):
                         valid = False
         return valid
 
-    def _fix_repair_compute_x_studio_valid_invoiced_so_part_3(self, rec, valid):
+    def _fix_repair_compute_valid_invoiced_so_part_3(self, rec, valid):
         """Part of _compute_valid_invoiced_so."""
         rec["valid_invoiced_so"] = valid
 
     # ─────────────────────────────────────────────────────────────────
     # Leftover Studio repair-workflow fields (v162)
     # ─────────────────────────────────────────────────────────────────
-    # These 9 x_studio_* fields on project.task weren't in the 13-item
+    # These 9 Studio fields on project.task weren't in the 13-item
     # Cluster 5 list but every one is referenced by view 3019's Studio
     # arch or by Fix-repair Python. Ported verbatim from their Studio
     # runtime definitions (ttype, related chain, selection choices,
@@ -431,7 +431,7 @@ class ProjectTask(models.Model):
     @api.model
     def _migrate_studio_project_task_repair_cluster_to_base(self):
         """Flip state='manual'→'base' + unlink studio_customization
-        pins for the 13 repair-related x_studio_* fields on
+        pins for the 13 repair-related Studio fields on
         project.task. Idempotent; data preserved."""
         cluster = [
             "end_quick_repair",

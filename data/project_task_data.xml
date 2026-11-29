@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Migrate the 13 repair-related x_studio_* fields on
+    <!-- Migrate the 13 repair-related Studio fields on
          project.task (end_quick_repair, fully_invoiced_so, material
          availability, quick_repair_status_1, repair_completed_stage
          (related), repair_image_01/02, repair_reason M2M, and the

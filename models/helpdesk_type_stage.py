@@ -9,7 +9,7 @@ class HelpdeskTicketType(models.Model):
     been confirmed at type setup, and whether the type requires a
     serial number. HelpdeskTicket's related chains
     (rug_repair, rug_confirmed,
-    x_studio_normal_repair_with/without_serial_no) walk here.
+    normal_repair_with/without_serial_no) walk here.
     """
 
     _inherit = "helpdesk.ticket.type"
@@ -25,7 +25,7 @@ class HelpdeskTicketType(models.Model):
     @api.model
     def _migrate_studio_ticket_type_cluster_to_base(self):
         """Flip state='manual'→'base' and unlink studio_customization
-        pins for the four x_studio_* fields on helpdesk.ticket.type.
+        pins for the four Studio fields on helpdesk.ticket.type.
         Idempotent; DB columns and data preserved."""
         cluster = [
             "rug",

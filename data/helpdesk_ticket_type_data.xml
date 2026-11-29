@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Migrate the four x_studio_* Booleans on helpdesk.ticket.type
+    <!-- Migrate the four Studio Booleans on helpdesk.ticket.type
          (RUG, RUG Confirmed, With/Without Serial No) from Studio to
          Python-owned. helpdesk.ticket's related chains walk here, so
          completing this migration means the helpdesk-repair related

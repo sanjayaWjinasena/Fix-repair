@@ -9,7 +9,7 @@ class StockLocation(models.Model):
         ondelete={"repair": "set default"},
     )
 
-    # v246 — port of the 8 Studio-manual x_studio_* fields on
+    # v246 — port of the 8 Studio-manual fields on
     # stock.location. These drive repair-workflow domain filters
     # (Return Receipt Location dropdown, factory-repair validation,
     # user-scoped internal transfers) that Fix-repair's helpdesk_ticket

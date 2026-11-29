@@ -1,6 +1,6 @@
 """res.partner Studio-field port into Fix-repair.
 
-Twelve x_studio_* fields on res.partner that were still Studio-only after
+Twelve Studio fields on res.partner that were still Studio-only after
 the BugFix-Sales v30-v32 port (which claimed the 4 bank-guarantee gates:
 amount, expiry_date, payment_method, valid_bank_guarantee). What lands
 here is the remainder — bank-guarantee docs, vendor master, and VAT/SVAT

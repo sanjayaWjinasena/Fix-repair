@@ -18,7 +18,7 @@ class ResUsers(models.Model):
     @api.model
     def _migrate_studio_res_users_cluster_to_base(self):
         """Flip state='manual'->'base' + unlink studio_customization
-        pins for the 4 x_studio_* location fields on res.users.
+        pins for the 4 Studio location fields on res.users.
         Idempotent; data preserved. Method stays here for backwards-
         compat with data/fix_repair_data.xml which invokes it as a
         <function>. Actual fields are now declared in

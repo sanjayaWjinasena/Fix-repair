@@ -143,7 +143,7 @@ class HelpdeskTicket(models.Model):
     # Cluster 2 — Repair location / stock
     # ─────────────────────────────────────────────────────────────────
     # Migrated from Studio to Python. Same names, same behaviour.
-    # Related chains against user_id.x_studio_* remain Studio-owned on
+    # Related chains against user_id Studio fields remain Studio-owned on
     # res.users for now — those get migrated in a later pass. The
     # related= chain resolves regardless.
 
@@ -980,8 +980,8 @@ class HelpdeskTicket(models.Model):
 
     warranty_card = fields.Binary()
 
-    # Double-x-prefix Studio field (Odoo added an extra `x_` at some
-    # rename step; the field name is now literally `x_x_studio_...`).
+    # Was a double-x-prefix Studio counter (Odoo added an extra `x_` at some
+    # rename step); renamed with the other Studio fields.
     # Counts stock.picking records that reference this ticket via
     # created_from_help_ticket. Compute preserved verbatim.
     created_from_help_ticket_stock_picking_count = fields.Integer(
