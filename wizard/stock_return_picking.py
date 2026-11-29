@@ -395,7 +395,10 @@ class StockReturnPicking(models.TransientModel):
             ok = ticket.virtual_location_1 and ticket.source_location_1
         if not ok:
             raise UserError(
-                _("Virtual & Source Locations must be setup for Current Logged in User.")
+                _(
+                    "Virtual & Source Locations must be setup for Current "
+                    "Logged in User."
+                )
             )
 
     def _fix_repair_validate_return_location(self):
