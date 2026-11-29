@@ -642,7 +642,7 @@ class SaleOrder(models.Model):
                     "env['account.analytic.distribution.model'].sudo().search(\n"
                     "    [('partner_id.user_id', '=', "
                     "record.create_uid.id)], limit=1)\n"
-                    "  target = tag_rule.x_studio_user_mandatory if tag_rule "
+                    "  target = tag_rule.user_mandatory if tag_rule "
                     "else False\n"
                     "  if record.account_mandatory != target:\n"
                     "    record.write({'account_mandatory': target})\n"
