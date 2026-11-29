@@ -749,9 +749,9 @@ class HelpdeskTicket(models.Model):
     # repair_reason_custom catalogue.
     repair_reason = fields.Many2many(
         "repair_reason_custom",
-        relation="helpdesk_ticket_x_repair_reason_custom_rel",
+        relation="helpdesk_ticket_repair_reason_rel",
         column1="helpdesk_ticket_id",
-        column2="x_repair_reason_custom_id",
+        column2="repair_reason_custom_id",
     )
 
     # Materials Used — first product from the linked SO's first
