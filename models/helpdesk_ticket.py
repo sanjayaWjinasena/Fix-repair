@@ -165,19 +165,18 @@ class HelpdeskTicket(models.Model):
     source_location = fields.Many2one(
         "stock.location",
         string="Source Location",
-        related="user_id.source_location",
+        compute="_compute_repair_user_locations",
         store=True,
         readonly=True,
     )
 
-    # Source Location (duplicate slot — appears to be a Studio-created
-    # copy from an earlier iteration). Kept for schema compatibility;
-    # currently reads from user_id.source_location_1 which is
-    # itself a Studio-owned res.users field.
+    # Source Location (old second slot, Studio copy). Kept for schema
+    # compatibility and for code / views that still read it: holds the same
+    # value as source_location (_compute_repair_user_locations).
     source_location_1 = fields.Many2one(
         "stock.location",
         string="Source Location",
-        related="user_id.source_location_1",
+        compute="_compute_repair_user_locations",
         store=True,
         readonly=True,
     )
@@ -188,7 +187,7 @@ class HelpdeskTicket(models.Model):
     virtual_location = fields.Many2one(
         "stock.location",
         string="Virtual Location",
-        related="user_id.virtual_location",
+        compute="_compute_repair_user_locations",
         store=True,
         readonly=True,
     )
@@ -197,7 +196,7 @@ class HelpdeskTicket(models.Model):
     virtual_location_1 = fields.Many2one(
         "stock.location",
         string="Virtual Location",
-        related="user_id.virtual_location_1",
+        compute="_compute_repair_user_locations",
         store=True,
         readonly=True,
     )
@@ -207,10 +206,28 @@ class HelpdeskTicket(models.Model):
     # than a Many2one recordset.
     virtual_location_id = fields.Integer(
         string="Virtual Location Id",
-        related="user_id.virtual_location.id",
+        compute="_compute_repair_user_locations",
         store=True,
         readonly=True,
     )
+
+    @api.depends(
+        "user_id", "company_id", "user_id.source_location", "user_id.virtual_location"
+    )
+    def _compute_repair_user_locations(self):
+        """The assigned user's repair locations for the ticket's company.
+
+        res.users source_location / virtual_location are company dependent
+        (studio_usermodel_migration 17.0.1.0.71): one value per company. The _1 fields
+        are the old second slot, kept as the same value for code and views that still
+        read them."""
+        for ticket in self:
+            user = ticket.user_id.sudo().with_company(
+                ticket.company_id or self.env.company
+            )
+            ticket.source_location = ticket.source_location_1 = user.source_location
+            ticket.virtual_location = ticket.virtual_location_1 = user.virtual_location
+            ticket.virtual_location_id = user.virtual_location.id
 
     # Pick Id — integer FK to a stock.picking. Historically kept as
     # integer (not a Many2one) by Studio for reasons lost to time.
@@ -3253,7 +3270,7 @@ class HelpdeskTicket(models.Model):
         if not src_loc:
             return False
         if self.job_location == "Centre Repair":
-            dest_loc = self.virtual_location_1 or self.virtual_location
+            dest_loc = self.virtual_location
         else:
             factory = self._get_factory_repair_location()
             dest_loc = (
@@ -3345,7 +3362,7 @@ class HelpdeskTicket(models.Model):
         """current location (factory Intransit) -> centre virtual repair loc."""
         self.ensure_one()
         src_loc = self._current_item_location()
-        dest_loc = self.virtual_location_1 or self.virtual_location
+        dest_loc = self.virtual_location
         if not (src_loc and dest_loc) or src_loc == dest_loc:
             return False
         return self._create_repair_transfer(src_loc, dest_loc)
@@ -3900,26 +3917,16 @@ class HelpdeskTicket(models.Model):
             )[0]
             company = self.env["res.company"].browse(company_id)
 
-            if company._jin_is_pvt_ltd():
-                if not record.virtual_location:
-                    raise UserError(
-                        _("Virtual Location must be setup for Current Logged in User.")
-                    )
-                if not record.source_location:
-                    raise UserError(
-                        _("Source Location must be setup for Current Logged in User.")
-                    )
-                source_loc = record.source_location.id
-            else:
-                if not record.virtual_location_1:
-                    raise UserError(
-                        _("Virtual Location must be setup for Current Logged in User.")
-                    )
-                if not record.source_location_1:
-                    raise UserError(
-                        _("Source Location must be setup for Current Logged in User.")
-                    )
-                source_loc = record.source_location_1.id
+            # one value per company (studio_usermodel_migration 17.0.1.0.71)
+            if not record.virtual_location:
+                raise UserError(
+                    _("Virtual Location must be setup for Current Logged in User.")
+                )
+            if not record.source_location:
+                raise UserError(
+                    _("Source Location must be setup for Current Logged in User.")
+                )
+            source_loc = record.source_location.id
 
             record.repair_serial_created = True
             dest_loc = self.env["stock.location"].search(
@@ -5039,26 +5046,16 @@ class HelpdeskTicket(models.Model):
             )[0]
             company = self.env["res.company"].browse(company_id)
 
-            if company._jin_is_pvt_ltd():
-                if not record.virtual_location:
-                    raise UserError(
-                        _("Virtual Location must be setup for Current Logged in User.")
-                    )
-                if not record.source_location:
-                    raise UserError(
-                        _("Source Location must be setup for Current Logged in User.")
-                    )
-                source_loc = record.source_location.id
-            else:
-                if not record.virtual_location_1:
-                    raise UserError(
-                        _("Virtual Location must be setup for Current Logged in User.")
-                    )
-                if not record.source_location_1:
-                    raise UserError(
-                        _("Source Location must be setup for Current Logged in User.")
-                    )
-                source_loc = record.source_location_1.id
+            # one value per company (studio_usermodel_migration 17.0.1.0.71)
+            if not record.virtual_location:
+                raise UserError(
+                    _("Virtual Location must be setup for Current Logged in User.")
+                )
+            if not record.source_location:
+                raise UserError(
+                    _("Source Location must be setup for Current Logged in User.")
+                )
+            source_loc = record.source_location.id
 
             seq = (
                 self.env["ir.sequence"]

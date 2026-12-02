@@ -98,8 +98,8 @@
           <field name="repair_tracking" force_save="1" readonly="True"/>
           <field name="repair_serial_created" invisible="True"/>
           <field name="rug_approval_status" invisible="True"/>
-          <field name="source_location" force_save="1" readonly="True" invisible="company_id != 1"/>
-          <field name="source_location_1" force_save="1" readonly="True" invisible="company_id != 2"/>
+          <field name="source_location" force_save="1" readonly="True"/>
+          <field name="source_location_1" force_save="1" readonly="True" invisible="True"/>
           <field name="cancel_reason" invisible="not product_id or ( normal_repair_without_serial_no == True and repair_serial_created != True )" force_save="1" readonly="cancelled == True or stage_name == &quot;Estimation Approval Received&quot; or stage_name == &quot;Advance Received&quot; or stage_name == &quot;Repair Started&quot; or stage_name == &quot;Repair Completed&quot; or stage_name == &quot;Sent to Sales Centre&quot; or stage_name == &quot;Received at Sales Centre&quot; or stage_name == &quot;Handed Over to Customer&quot; or stage_name == &quot;Cancelled&quot;"/>
           <field name="fsm_task_done" invisible="True"/>
           <field name="cancelled_2" invisible="True"/>
