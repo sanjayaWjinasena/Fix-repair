@@ -382,17 +382,12 @@ class StockReturnPicking(models.TransientModel):
     def _fix_repair_check_user_locations(self, ticket):
         """Port of Clear-DB server action 1997 (RR - RUG Return from Help
         desk): a repair return needs the Virtual and Source Locations the
-        ticket takes from its user, branched by active company like the
-        original (company 1 uses the base fields, others the _1 variant).
+        ticket takes from its user. Those are company dependent
+        (studio_usermodel_migration 17.0.1.0.71): the ticket holds the user's
+        values for the ticket's company, so there is no company branch any more
+        (the original used the base fields for company 1, the _1 pair otherwise).
         """
-        active_company_id = (
-            self.env.context.get("allowed_company_ids", [self.env.company.id])
-            or [self.env.company.id]
-        )[0]
-        if self.env["res.company"].browse(active_company_id)._jin_is_pvt_ltd():
-            ok = ticket.virtual_location and ticket.source_location
-        else:
-            ok = ticket.virtual_location_1 and ticket.source_location_1
+        ok = ticket.virtual_location and ticket.source_location
         if not ok:
             raise UserError(
                 _(
