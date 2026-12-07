@@ -943,14 +943,14 @@ class HelpdeskTicket(models.Model):
     # suffixes are UUID fragments).
     related_field_FNjnC = fields.One2many(
         "project.task",
-        string="New Related Field",
+        string="New Related Field (FNjnC)",
         related="project_id.task_ids",
         store=False,
         readonly=True,
     )
 
     related_field_QuqN1 = fields.Integer(
-        string="New Related Field",
+        string="New Related Field (QuqN1)",
         related="project_id.task_ids.helpdesk_ticket_id.id",
         store=True,
         readonly=True,
