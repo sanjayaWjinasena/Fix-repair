@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """v17.0.1.0.368: remove the hard-xpath "hide dev extras" views.
 
 They are replaced by _get_view overrides (BugFix-Stock and Fix-repair
@@ -8,16 +7,17 @@ any view of this upgrade is validated, otherwise validation of a sibling
 inherit view hits the same error. BugFix-Stock upgrades before Fix-repair, so
 Fix-repair's two views are removed here too. ORM only.
 """
+
 import logging
 
-from odoo import api, SUPERUSER_ID
+from odoo import SUPERUSER_ID, api
 
 _logger = logging.getLogger(__name__)
 
 BROKEN_VIEWS = (
-    'BugFix-Stock.view_stock_picking_form_hide_dev_extras',
-    'Fix-repair.view_product_template_form_hide_dev_extras',
-    'Fix-repair.view_partner_form_hide_dev_extras',
+    "BugFix-Stock.view_stock_picking_form_hide_dev_extras",
+    "Fix-repair.view_product_template_form_hide_dev_extras",
+    "Fix-repair.view_partner_form_hide_dev_extras",
 )
 
 

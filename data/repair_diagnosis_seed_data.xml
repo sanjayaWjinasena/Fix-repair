@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Verbatim seed of Clear-DB Repair Diagnosis catalogues (v248).
+    Data extracted 2026-08-12 from
+      rohanabalagalla-jinstage-clear-db-35998550.dev.odoo.com
+
+    xmlid convention: fix_repair.<model>_<clear_db_id>
+    m2o refs use the same convention so linkages preserve on install.
+
+    noupdate="1" — subsequent Fix-repair upgrades will NOT overwrite
+    user edits. Users can freely rename/delete via UI without
+    reverting on upgrade.
+
+    Load order: parent models (areas, reasons) before child models
+    (codes referencing areas, sub_reasons referencing reasons).
+-->
+<odoo noupdate="1">
+
+    <!-- conditions (4 rows) -->
+    <record id="x_conditions_1" model="conditions">
+        <field name="name">When working for too long</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">When working for too long</field>
+    </record>
+    <record id="x_conditions_2" model="conditions">
+        <field name="name">When switched on</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">When switched on</field>
+    </record>
+    <record id="x_conditions_3" model="conditions">
+        <field name="name">Voltage spikes</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Voltage spikes</field>
+    </record>
+    <record id="x_conditions_4" model="conditions">
+        <field name="name">When working for too long</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">When working for too long</field>
+    </record>
+
+    <!-- symptom_areas (2 rows) -->
+    <record id="x_symptom_areas_1" model="symptom_areas">
+        <field name="name">Faulty</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Faulty</field>
+    </record>
+    <record id="x_symptom_areas_3" model="symptom_areas">
+        <field name="name">Faulty</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Faulty</field>
+    </record>
+
+    <!-- symptom_codes (1 rows) -->
+    <record id="x_symptom_codes_1" model="symptom_codes">
+        <field name="name">Symptom 01</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Symptom 01</field>
+        <field name="symptom_area" ref="x_symptom_areas_1"/>
+    </record>
+
+    <!-- diagnosis_areas (10 rows) -->
+    <record id="x_diagnosis_areas_1" model="diagnosis_areas">
+        <field name="name">Burnt part</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Burnt part</field>
+    </record>
+    <record id="x_diagnosis_areas_2" model="diagnosis_areas">
+        <field name="name">Part coroded</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Part coroded</field>
+    </record>
+    <record id="x_diagnosis_areas_6" model="diagnosis_areas">
+        <field name="name">Part need replacement</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Part need replacement</field>
+    </record>
+    <record id="x_diagnosis_areas_7" model="diagnosis_areas">
+        <field name="name">Part damaged</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Part damaged</field>
+    </record>
+    <record id="x_diagnosis_areas_8" model="diagnosis_areas">
+        <field name="name">Part worn out</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Part worn out</field>
+    </record>
+    <record id="x_diagnosis_areas_9" model="diagnosis_areas">
+        <field name="name">Motor burnt</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Motor burnt</field>
+    </record>
+    <record id="x_diagnosis_areas_10" model="diagnosis_areas">
+        <field name="name">Burnt Part</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Burn Part</field>
+    </record>
+    <record id="x_diagnosis_areas_12" model="diagnosis_areas">
+        <field name="name">Coroded</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Part Coroded</field>
+    </record>
+    <record id="x_diagnosis_areas_13" model="diagnosis_areas">
+        <field name="name">Damgd</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Part Damaged</field>
+    </record>
+    <record id="x_diagnosis_areas_14" model="diagnosis_areas">
+        <field name="name">Defctv</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Defective Part</field>
+    </record>
+
+    <!-- diagnosis_codes (14 rows) -->
+    <record id="x_diagnosis_codes_1" model="diagnosis_codes">
+        <field name="name">Seal damaged</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Seal damaged</field>
+    </record>
+    <record id="x_diagnosis_codes_2" model="diagnosis_codes">
+        <field name="name">Shaft</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Shaft</field>
+        <field name="diagnosis_area_1" ref="x_diagnosis_areas_2"/>
+    </record>
+    <record id="x_diagnosis_codes_3" model="diagnosis_codes">
+        <field name="name">Preasure booster tank</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Preasure booster tank</field>
+    </record>
+    <record id="x_diagnosis_codes_7" model="diagnosis_codes">
+        <field name="name">Circuit</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Circuit</field>
+        <field name="diagnosis_area_1" ref="x_diagnosis_areas_1"/>
+    </record>
+    <record id="x_diagnosis_codes_8" model="diagnosis_codes">
+        <field name="name">Motor winding burnt</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Motor winding burnt</field>
+        <field name="diagnosis_area_1" ref="x_diagnosis_areas_1"/>
+    </record>
+    <record id="x_diagnosis_codes_9" model="diagnosis_codes">
+        <field name="name">Condenser burnt</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Condenser burnt</field>
+        <field name="diagnosis_area_1" ref="x_diagnosis_areas_1"/>
+    </record>
+    <record id="x_diagnosis_codes_10" model="diagnosis_codes">
+        <field name="name">Diodes</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Diodes</field>
+        <field name="diagnosis_area_1" ref="x_diagnosis_areas_1"/>
+    </record>
+    <record id="x_diagnosis_codes_11" model="diagnosis_codes">
+        <field name="name">Fuse burnt</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Fuse burnt</field>
+        <field name="diagnosis_area_1" ref="x_diagnosis_areas_1"/>
+    </record>
+    <record id="x_diagnosis_codes_12" model="diagnosis_codes">
+        <field name="name">Base plate</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Base plate</field>
+        <field name="diagnosis_area_1" ref="x_diagnosis_areas_2"/>
+    </record>
+    <record id="x_diagnosis_codes_13" model="diagnosis_codes">
+        <field name="name">Motor housing</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Motor housing</field>
+        <field name="diagnosis_area_1" ref="x_diagnosis_areas_2"/>
+    </record>
+    <record id="x_diagnosis_codes_14" model="diagnosis_codes">
+        <field name="name">Pump body</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Pump body</field>
+        <field name="diagnosis_area_1" ref="x_diagnosis_areas_2"/>
+    </record>
+    <record id="x_diagnosis_codes_15" model="diagnosis_codes">
+        <field name="name">Base plate</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Base plate</field>
+        <field name="diagnosis_area_1" ref="x_diagnosis_areas_10"/>
+    </record>
+    <record id="x_diagnosis_codes_58" model="diagnosis_codes">
+        <field name="name">BRNT-COIL</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Motor winding burnt</field>
+        <field name="diagnosis_area_1" ref="x_diagnosis_areas_10"/>
+    </record>
+    <record id="x_diagnosis_codes_59" model="diagnosis_codes">
+        <field name="name">BRNT-COND</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Condenser burnt</field>
+        <field name="diagnosis_area_1" ref="x_diagnosis_areas_10"/>
+    </record>
+
+    <!-- resolutions (4 rows) -->
+    <record id="x_resolutions_1" model="resolutions">
+        <field name="name">REJECT</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Repair rejected</field>
+    </record>
+    <record id="x_resolutions_2" model="resolutions">
+        <field name="name">REP</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Repaired</field>
+    </record>
+    <record id="x_resolutions_3" model="resolutions">
+        <field name="name">Reject</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Repair Rejected</field>
+    </record>
+    <record id="x_resolutions_4" model="resolutions">
+        <field name="name">REP</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Repaired</field>
+    </record>
+
+    <!-- repair_reason (4 rows) -->
+    <record id="x_repair_reason_1" model="repair_reason">
+        <field name="name">Internal</field>
+        <field name="sequence" eval="10"/>
+    </record>
+    <record id="x_repair_reason_2" model="repair_reason">
+        <field name="name">External</field>
+        <field name="sequence" eval="10"/>
+    </record>
+    <record id="x_repair_reason_6" model="repair_reason">
+        <field name="name">Internal</field>
+        <field name="sequence" eval="10"/>
+    </record>
+    <record id="x_repair_reason_7" model="repair_reason">
+        <field name="name">External</field>
+        <field name="sequence" eval="10"/>
+    </record>
+
+    <!-- repair_reason_custom (12 rows) -->
+    <record id="x_repair_reason_custom_4" model="repair_reason_custom">
+        <field name="name">Difficult to start the engine</field>
+        <field name="sequence" eval="10"/>
+    </record>
+    <record id="x_repair_reason_custom_5" model="repair_reason_custom">
+        <field name="name">High current consumption</field>
+        <field name="sequence" eval="10"/>
+    </record>
+    <record id="x_repair_reason_custom_6" model="repair_reason_custom">
+        <field name="name">Heavy smoke</field>
+        <field name="sequence" eval="10"/>
+    </record>
+    <record id="x_repair_reason_custom_7" model="repair_reason_custom">
+        <field name="name">Maximum head not reached</field>
+        <field name="sequence" eval="10"/>
+    </record>
+    <record id="x_repair_reason_custom_8" model="repair_reason_custom">
+        <field name="name">Low out put</field>
+        <field name="sequence" eval="10"/>
+    </record>
+    <record id="x_repair_reason_custom_9" model="repair_reason_custom">
+        <field name="name">Low pressure</field>
+        <field name="sequence" eval="10"/>
+    </record>
+    <record id="x_repair_reason_custom_10" model="repair_reason_custom">
+        <field name="name">Unit makes a mechanical noise or rattle</field>
+        <field name="sequence" eval="10"/>
+    </record>
+    <record id="x_repair_reason_custom_11" model="repair_reason_custom">
+        <field name="name">Motor not getting started</field>
+        <field name="sequence" eval="10"/>
+    </record>
+    <record id="x_repair_reason_custom_12" model="repair_reason_custom">
+        <field name="name">Motor getting tripped from TOC</field>
+        <field name="sequence" eval="10"/>
+    </record>
+    <record id="x_repair_reason_custom_13" model="repair_reason_custom">
+        <field name="name">Pump stops after some time</field>
+        <field name="sequence" eval="10"/>
+    </record>
+    <record id="x_repair_reason_custom_15" model="repair_reason_custom">
+        <field name="name">Low Pressue</field>
+        <field name="sequence" eval="10"/>
+    </record>
+    <record id="x_repair_reason_custom_16" model="repair_reason_custom">
+        <field name="name">Difficult to start the engine</field>
+        <field name="sequence" eval="10"/>
+    </record>
+
+    <!-- repair_sub_reason (4 rows) -->
+    <record id="x_repair_sub_reason_1" model="repair_sub_reason">
+        <field name="name">Hi voltage</field>
+        <field name="sequence" eval="10"/>
+        <field name="reason_code" ref="x_repair_reason_2"/>
+    </record>
+    <record id="x_repair_sub_reason_2" model="repair_sub_reason">
+        <field name="name">Hi voltage - 02</field>
+        <field name="sequence" eval="10"/>
+        <field name="reason_code" ref="x_repair_reason_1"/>
+    </record>
+    <record id="x_repair_sub_reason_37" model="repair_sub_reason">
+        <field name="name">Hi Voltage</field>
+        <field name="sequence" eval="10"/>
+        <field name="reason_code" ref="x_repair_reason_6"/>
+    </record>
+    <record id="x_repair_sub_reason_38" model="repair_sub_reason">
+        <field name="name">Hi Voltage 2</field>
+        <field name="sequence" eval="10"/>
+        <field name="reason_code" ref="x_repair_reason_7"/>
+    </record>
+
+    <!-- repair_stages (7 rows) -->
+    <record id="x_repair_stages_1" model="repair_stages">
+        <field name="name">1-REP-REC</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Repair receipt</field>
+    </record>
+    <record id="x_repair_stages_2" model="repair_stages">
+        <field name="name">2-STARTED</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Job started</field>
+    </record>
+    <record id="x_repair_stages_3" model="repair_stages">
+        <field name="name">3-WT-SP</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Waiting for spareparts</field>
+    </record>
+    <record id="x_repair_stages_4" model="repair_stages">
+        <field name="name">4-FINISHED</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Finished</field>
+    </record>
+    <record id="x_repair_stages_5" model="repair_stages">
+        <field name="name">5-READY</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Ready for collection</field>
+    </record>
+    <record id="x_repair_stages_6" model="repair_stages">
+        <field name="name">1-REP-REC</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Repair receipt</field>
+    </record>
+    <record id="x_repair_stages_7" model="repair_stages">
+        <field name="name">2-Started</field>
+        <field name="sequence" eval="10"/>
+        <field name="description">Job Started</field>
+    </record>
+
+</odoo>

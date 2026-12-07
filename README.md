@@ -1,6 +1,6 @@
 # Fix Repair
 
-**Version:** 17.0.1.0.167
+**Version:** 17.0.1.0.387
 **Odoo base:** 17.0 (Enterprise)
 **Category:** Helpdesk
 **Author:** Jinasena Agricultural Machinery (Pvt) Ltd.
@@ -13,8 +13,8 @@ movements, quotation, RUG / non-RUG customer-pays branches, repair
 completion, invoicing, and dispatch.
 
 The module also owns the long-running Studio → Python migration for
-this environment (see [`MIGRATION.md`](MIGRATION.md) and
-[`STUDIO_MIGRATION_STATUS.md`](STUDIO_MIGRATION_STATUS.md)) — every
+this environment (see [`docs/MIGRATION.md`](docs/MIGRATION.md) and
+[`docs/STUDIO_MIGRATION_STATUS.md`](docs/STUDIO_MIGRATION_STATUS.md)) — every
 Studio-authored helpdesk-repair artefact in the DB has been claimed by
 this module's Python source.
 
@@ -63,9 +63,9 @@ this module's Python source.
   advance-payment threshold on the payment wizard
 - `stock.picking`, `stock.return.picking`, `stock.location`,
   `stock.warehouse`, `stock.lot` — repair movement lifecycle
-- Five custom Studio catalogue models (`x_repair_accounts`,
-  `x_repair_reason`, `x_repair_reason_custom`, `x_repair_stages`,
-  `x_repair_sub_reason`)
+- Five custom Studio catalogue models (`repair_accounts`,
+  `repair_reason`, `repair_reason_custom`, `repair_stages`,
+  `repair_sub_reason`)
 
 **Out of scope (not touched):**
 
@@ -74,7 +74,7 @@ this module's Python source.
 - HR, recruitment, accounting-only, purchase Studio work
 - Non-Repair Studio fields even on the models Fix-repair inherits (10
   such fields on `res.users` and `project.task` are deliberately left
-  as `state='manual'` — see [`STUDIO_MIGRATION_STATUS.md`](STUDIO_MIGRATION_STATUS.md)
+  as `state='manual'` — see [`docs/STUDIO_MIGRATION_STATUS.md`](docs/STUDIO_MIGRATION_STATUS.md)
   section 4)
 
 ## 2. Runtime dependencies
@@ -102,9 +102,9 @@ enforced.
 Fix-repair/
 ├── __manifest__.py
 ├── __init__.py
-├── MIGRATION.md                    # Chronological Studio→Python migration log
-├── STUDIO_MIGRATION_STATUS.md      # Inventory of every migrated artefact
-├── CHANGES.txt                     # Legacy changelog (kept for history)
+├── docs/MIGRATION.md                    # Chronological Studio→Python migration log
+├── docs/STUDIO_MIGRATION_STATUS.md      # Inventory of every migrated artefact
+├── docs/CHANGES.txt                     # Legacy changelog (kept for history)
 │
 ├── models/
 │   ├── __init__.py
@@ -118,12 +118,12 @@ Fix-repair/
 │   ├── project_task.py             # 22 x_studio_* fields + repair-workflow
 │   │                                 view arch injection via _get_view
 │   ├── repair_master_data.py       # 5 catalogue models
-│   │                                 (x_repair_accounts, _reason,
+│   │                                 (repair_accounts, _reason,
 │   │                                  _reason_custom, _stages, _sub_reason)
 │   ├── res_config_settings.py      # Settings dropdown: Factory Repair Location
 │   ├── res_users.py                # 6 x_studio_* fields + super-user validator
 │   ├── sale_order.py               # SO workflow gates, Confirm predicates,
-│   │                                 x_repair_customer_pays, Studio compute
+│   │                                 repair_customer_pays, Studio compute
 │   │                                 delegation, RUG approve/reject buttons,
 │   │                                 single-full-invoice flow, tax_totals_json
 │   ├── stock_location.py           # 'repair' usage on stock.location
@@ -149,7 +149,7 @@ Fix-repair/
 ### 4.1 Repair movement lifecycle
 
 Every physical hop of the item is a stock movement stamped with
-`x_studio_helpdesk_ticket_id` so the ticket's Movements smart button
+`helpdesk_ticket_id` so the ticket's Movements smart button
 surfaces them.
 
 - **Receipt at branch:** the customer drop-off. `stock.return.picking`
@@ -190,13 +190,13 @@ rejected and the customer pays. Two flags:
 
 | Flag | Meaning |
 |---|---|
-| `x_repair_customer_pays` | True from the start (NUW — Not Under Warranty). Set by `project_task._sync_repair_flags` from `ticket.x_studio_rug_confirmed`. |
-| `x_studio_rug_rejected` | Set later after the RUG cycle rejects a warranty repair. |
+| `repair_customer_pays` | True from the start (NUW — Not Under Warranty). Set by `project_task._sync_repair_flags` from `ticket.rug_confirmed`. |
+| `rug_rejected` | Set later after the RUG cycle rejects a warranty repair. |
 
 Every "customer pays" check in the codebase reads the union:
-`order.x_repair_customer_pays or order.x_studio_rug_rejected`.
+`order.repair_customer_pays or order.rug_rejected`.
 
-The NUW → `x_repair_customer_pays` migration is one-way and
+The NUW → `repair_customer_pays` migration is one-way and
 data-preserving. `_migrate_nuw_to_customer_pays_flag` runs on every
 install/upgrade, no-ops when nothing to migrate.
 
@@ -219,8 +219,8 @@ install/upgrade, no-ops when nothing to migrate.
 - `payment_account_id` (Outstanding Receipts) also seeded on the
   method lines
 - Studio's "Create Advance Payment" action was passing `record.id`
-  into `x_studio_project_no_1` (a Many2one → project.project), causing
-  FK violations. Rewritten to pass `record.x_studio_project_no.id`.
+  into `project_no_1` (a Many2one → project.project), causing
+  FK violations. Rewritten to pass `record.project_no.id`.
 
 ### 4.6 Confirm-button validation stack
 
@@ -235,10 +235,10 @@ quotation_type by default; universal ones apply everywhere):
 | Expired quotation | universal | `date_order` still within validity window |
 | Over-commission | Sales + Project | commission % not exceeded |
 | Margin-exceed | Sales + Project | negative-margin lines require override |
-| Bank Guarantee | Credit-payment | `x_studio_bank_guarantee_approved` |
+| Bank Guarantee | Credit-payment | `bank_guarantee_approved` |
 | Project Budget | Project | project inventory / budget headroom |
 | Credit Limit | Credit-payment | `partner_id.credit_limit` respected |
-| Customer signature | Reject-RUG + NUW | `x_customer_signed` set from portal |
+| Customer signature | Reject-RUG + NUW | `customer_signed` set from portal |
 | Stock availability | Repair | resupply-pool availability check |
 
 ### 4.7 Invoice creation (single full invoice for non-RUG)
@@ -285,7 +285,7 @@ reports).
 The 17 Studio-authored helpdesk-repair reports (C09–C19, Customer
 Letter, Repair Receipt, Repair Status, etc.) are all under
 `Fix-repair` ownership via runtime repin — see
-[`STUDIO_MIGRATION_STATUS.md`](STUDIO_MIGRATION_STATUS.md) section 7.
+[`docs/STUDIO_MIGRATION_STATUS.md`](docs/STUDIO_MIGRATION_STATUS.md) section 7.
 
 ## 5. Models & fields
 
@@ -320,14 +320,14 @@ verbatim from Studio into a Python method.
 
 ### 5.2 `helpdesk.ticket.type` (`models/helpdesk_type_stage.py`)
 
-- `x_studio_rug` — Boolean
-- `x_studio_rug_confirmed` — Boolean
-- `x_studio_with_serial_no` — Boolean
-- `x_studio_without_serial_no` — Boolean
+- `rug` — Boolean
+- `rug_confirmed` — Boolean
+- `with_serial_no` — Boolean
+- `without_serial_no` — Boolean
 
 ### 5.3 `helpdesk.stage` (`models/helpdesk_type_stage.py`)
 
-- `x_studio_company_id` — Many2one → `res.company` (multi-company routing)
+- `accounting_company_id` — Many2one → `res.company` (multi-company routing)
 
 ### 5.4 `project.task` (`models/project_task.py`)
 
@@ -339,7 +339,7 @@ valid_confirm_so / valid_confirm2_so / valid_delivered_so /
 valid_invoiced_so (all computes).
 
 **Leftover v162 (9 fields):** cancelled (related), created_date,
-diagnosis_ids (One2many to x_task_diagnosis), incomplete_delivery_available
+diagnosis_ids (One2many to task_diagnosis), incomplete_delivery_available
 (compute), priority, quotation_type (related), related_information
 (related), valid_diagnosis (compute), warranty_card (related).
 
@@ -348,18 +348,18 @@ diagnosis_ids (One2many to x_task_diagnosis), incomplete_delivery_available
 
 ### 5.5 `res.users` (`models/res_users.py`)
 
-- 4 location fields: `x_studio_source_location`, `_source_location_1`,
+- 4 location fields: `source_location`, `_source_location_1`,
   `_virtual_location`, `_virtual_location_1` (all Many2one → stock.location)
-- 2 super-user booleans: `x_studio_super_user`, `x_studio_super_user_melt_items`
+- 2 super-user booleans: `super_user`, `super_user_melt_items`
 
 ### 5.6 `sale.order` (`models/sale_order.py`)
 
 **Native additions:**
 
-- `x_repair_customer_pays` — Boolean, replaces NUW quotation type
+- `repair_customer_pays` — Boolean, replaces NUW quotation type
 - `tax_totals_json` — Char alias, computed from `tax_totals` via
   `json.dumps` (Studio's arch expects the Odoo-16 attribute name)
-- `x_repair_stock_ok` — Boolean compute (repair-scope stock availability)
+- `repair_stock_ok` — Boolean compute (repair-scope stock availability)
 - `ticket_repair_stage_state` — Char compute
 - Numerous native compute methods that back Studio compute strings
   after `_delegate_studio_computes_to_native` runs
@@ -371,11 +371,11 @@ inherited:
 
 | Model | Fields | Purpose |
 |---|---|---|
-| `x_repair_accounts` | `x_studio_company_id`, `x_studio_sequence` | Repair account catalogue |
-| `x_repair_reason` | Same | Repair reason master |
-| `x_repair_reason_custom` | Same | Customer-facing reason list |
-| `x_repair_stages` | Same | Repair sub-stages |
-| `x_repair_sub_reason` | Same | Sub-reason under each reason |
+| `repair_accounts` | `accounting_company_id`, `sequence` | Repair account catalogue |
+| `repair_reason` | Same | Repair reason master |
+| `repair_reason_custom` | Same | Customer-facing reason list |
+| `repair_stages` | Same | Repair sub-stages |
+| `repair_sub_reason` | Same | Sub-reason under each reason |
 
 ## 6. Python methods per model
 
@@ -412,15 +412,15 @@ actions):
 - `_create_repair_transfer` — core state='done' picking builder
 - `_current_item_location`, `_get_factory_repair_location`
 - `_move_to_stage`
-- Migration methods (see [`MIGRATION.md`](MIGRATION.md))
+- Migration methods (see [`docs/MIGRATION.md`](docs/MIGRATION.md))
 
 **Automation-replacement hooks:**
 
 - `@api.model_create_multi create(vals_list)` — replaces automation 171 (seq)
 - `write(vals)` — repair-stage guards, serial → product/SO re-assert
 - `unlink()` — replaces automation 201 (Validate Cancelled Tickets)
-- `@api.onchange('ticket_type_id', 'x_studio_serial_number')` — replaces automation 178
-- `@api.onchange('x_studio_return_receipt_location')` — replaces automation 172
+- `@api.onchange('ticket_type_id', 'serial_number')` — replaces automation 178
+- `@api.onchange('return_receipt_location')` — replaces automation 172
 
 ### 6.2 `sale.order` (`models/sale_order.py`)
 
@@ -506,8 +506,8 @@ scope now have `active=False` on the DB (audit trail preserved):
 | Automation | Replacement |
 |---|---|
 | 171 RR - Auto Seq. No | `helpdesk.ticket._repair_seq_no_on_create_or_write` |
-| 172 RR - Auto Populate Repair Location | `@api.onchange('x_studio_return_receipt_location')` |
-| 178 RR - Auto Select Product for RUG | `@api.onchange('ticket_type_id', 'x_studio_serial_number')` |
+| 172 RR - Auto Populate Repair Location | `@api.onchange('return_receipt_location')` |
+| 178 RR - Auto Select Product for RUG | `@api.onchange('ticket_type_id', 'serial_number')` |
 | 201 RR - Validate Cancelled Tickets | `helpdesk.ticket.unlink()` hook |
 | 179 RR Auto Update Helpdesk Pipeline Status - 1 | `project.task.create()` |
 | 250 Super User Validate | `res.users.create() + write()` |
@@ -521,7 +521,7 @@ rewritten to a one-line native call with the marker
 faster (no `safe_eval` overhead on the actual work).
 
 Full tier-by-tier table: see
-[`STUDIO_MIGRATION_STATUS.md`](STUDIO_MIGRATION_STATUS.md) section 3.
+[`docs/STUDIO_MIGRATION_STATUS.md`](docs/STUDIO_MIGRATION_STATUS.md) section 3.
 
 ## 9. View overrides
 
@@ -545,10 +545,10 @@ Injects onto the base sale.order form:
 - Create Invoice (purple) — rewired to `action_repair_create_invoice`
 - Create Invoice (percentage) — hidden on every Repair SO
 - Cancel / Set-to-Quotation / Send PRO-FORMA — hidden or gated
-- x_studio_order_payment_method / x_studio_quotation_type readonly rules
+- order_payment_method / quotation_type readonly rules
 - RUG buttons (Request / Approve / Reject) — visibility + rewire
 - Re-estimate button injection
-- Ghost `x_studio_current_tot_amount` field stripping
+- Ghost `current_tot_amount` field stripping
 
 ### `project.task.py._get_view`
 
@@ -597,13 +597,13 @@ company-scoping pattern).
 
 ## 12. Related documents
 
-- [`MIGRATION.md`](MIGRATION.md) — the chronological Studio → Python
+- [`docs/MIGRATION.md`](docs/MIGRATION.md) — the chronological Studio → Python
   migration log (Clusters 1–8, Tiers 1–7, per-version narrative
   through v163+)
-- [`STUDIO_MIGRATION_STATUS.md`](STUDIO_MIGRATION_STATUS.md) — the
+- [`docs/STUDIO_MIGRATION_STATUS.md`](docs/STUDIO_MIGRATION_STATUS.md) — the
   live-audited inventory of every migrated artefact with current
   Python-owned / Studio-owned status
-- [`CHANGES.txt`](CHANGES.txt) — the older changelog kept for
+- [`docs/CHANGES.txt`](docs/CHANGES.txt) — the older changelog kept for
   historical reference
 
 For a runtime verification of every migration claim in this document,
@@ -616,3 +616,21 @@ npm run audit
 
 It produces a management-ready HTML report at
 `studio-migration-audit-output/report.html`.
+
+<!-- BEGIN rename-studio-names -->
+## Naming and upgrade notes
+
+This module was first built in Odoo Studio and later moved to code. On 2026-11-11 (branches `Rename-HelpdeskRepair` for the Repair names, then `Rename-All`) the Studio names were replaced: the Studio prefix `x_studio_` / `x_` was removed and the rest of each name kept (`x_studio_pr_number` -> `pr_number`). Where that name already exists on the model (a field or method of Odoo or of our code, including mixins such as mail.thread), or is a Python keyword or a PostgreSQL reserved word, the repo name is the prefix instead (`x_studio_locked` on sale.order -> `sales_locked`). `x_active` became `active`. Custom models follow the same rule (`x_purchase_request_mt` -> `purchase_request_mt`). Studio-numbered XML ids (`server_action_1234_...`, `view_5678_odoo_studio_...`) got clean names. New custom fields and models follow the same rule: a plain name, and the repo name as prefix only when the plain name is taken.
+
+| Renamed in this module | Example before | Example after |
+|---|---|---|
+| 199 fields | `x_studio_address` | `address` |
+| archive field | `x_active` | `active` |
+| 13 custom models (tables follow) | `x_conditions` | `conditions` |
+| 311 XML ids | `rule_366_sla_multi_company` | `rule_sla_multi_company` |
+| 45 files | `data/x_conditions_data.xml` | `data/conditions_data.xml` |
+
+Kept with `x_` on purpose: test models and their fields, fields that exist only in the database (not declared in code), `x_planNN_id` (created by Odoo analytic plans) and many2many table and column names (they hold the data; fields between renamed models name their tables explicitly).
+
+Upgrading: the database is renamed by pre-migration scripts before the module loads, so records keep their ids. Version `17.0.1.0.387` runs, in order: the Repair rename of branch `Rename-HelpdeskRepair` (`pre-01` .. `pre-03`, skipped where it already ran), then the fields (`pre-10-fields`), the custom models (`pre-20-models`) and the XML ids (`pre-30-xmlids`). The same scripts ship in every module of the set; upgrading any one of them renames everything once. Log lines start with `Studio field rename:`, `Studio xmlid rename:` and `Studio model rename:`. If a new name already exists in the database the upgrade stops and rolls back (`RenameConflictError`). The full old -> new lists are the CSV files next to each script.
+<!-- END rename-studio-names -->

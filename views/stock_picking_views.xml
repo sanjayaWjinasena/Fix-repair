@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_stock_picking_repair_movement_fields" model="ir.ui.view">
+        <field name="name">stock.picking.form.repair.movement.fields</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <!-- Sentinel: keep the gate field present in the arch so
+                 install-time validation can resolve the invisible
+                 expressions below. Fix-repair stock_picking._get_view
+                 also injects this at runtime, but that runs AFTER
+                 install-time XML validation. -->
+            <xpath expr="//sheet" position="inside">
+                <field name="helpdesk_ticket_id" invisible="1" string="Helpdesk Ticket (sentinel v269)"/>
+            </xpath>
+
+            <!-- Left column, after Receive From / Partner. -->
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="helpdesk_ticket_id" string="Helpdesk Ticket Id" invisible="not helpdesk_ticket_id" readonly="1"/>
+                <!-- v370: no second location_dest_id here. Clear-DB has only the standard field; this
+                     copy made Destination Location show twice (bug sheet 15/Oct, Kapila) and caught
+                     the Studio-ported attributes xpath meant for the standard field. -->
+            </xpath>
+
+            <!-- Right column, after Deadline's parent group. v271:
+                 date_deadline lives inside <div class="o_row"
+                 invisible="not date_deadline"> which collapses when
+                 the record has no deadline value. Anchoring after
+                 that div's parent group ensures our fields sit as
+                 siblings at the group level, not inside a wrapper. -->
+            <xpath expr="//label[@for='scheduled_date']/parent::*" position="inside">
+                <field name="date_done" string="Effective Date" invisible="not helpdesk_ticket_id" readonly="1"/>
+                <field name="ticket_sales_order" string="Ticket Sales Order" invisible="not helpdesk_ticket_id" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
