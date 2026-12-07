@@ -1,21 +1,33 @@
-# -*- coding: utf-8 -*-
 {
-    # upgrade-testing branch: data files below are commented out - this branch installs functions only, no data is seeded.
-    'name': 'Jinasena : Module : Repair',
-    'version': '17.0.1.0.382',
-    'summary': 'Enhancements to the Customer Care - Repair helpdesk workflow',
-    'author': 'Jinasena Agricultural Machinery (Pvt) Ltd.',
-    'category': 'Helpdesk',
-    'license': 'LGPL-3',
+    # upgrade-testing branch: data files below are commented out - this branch installs
+    # functions only, no data is seeded.
+    "name": "Jinasena : Module : Repair",
+    "version": "17.0.1.0.393",
+    "summary": "Enhancements to the Customer Care - Repair helpdesk workflow",
+    "author": "Jinasena Agricultural Machinery (Pvt) Ltd.",
+    "category": "Helpdesk",
+    "license": "LGPL-3",
     # v299: added `repair` to depends — models/repair_order.py ports
-    # x_studio_confirm_draft_quotation onto repair.order. Without this
+    # confirm_draft_quotation onto repair.order. Without this
     # dep the _inherit target isn't in the registry when Fix-repair
     # loads on a fresh install.
-    'depends': ['base_setup', 'helpdesk', 'helpdesk_fsm', 'repair', 'sale', 'sale_stock', 'industry_fsm_sale', 'industry_fsm_stock', 'industry_fsm_report', 'BugFix-Sales', 'studio_usermodel_migration'],
-    'post_init_hook': 'post_init_hook',
+    "depends": [
+        "base_setup",
+        "helpdesk",
+        "helpdesk_fsm",
+        "repair",
+        "sale",
+        "sale_stock",
+        "industry_fsm_sale",
+        "industry_fsm_stock",
+        "industry_fsm_report",
+        "BugFix-Sales",
+        "studio_usermodel_migration",
+    ],
+    "post_init_hook": "post_init_hook",
     # v292: added studio_usermodel_migration to depends.
-    # helpdesk_ticket.py declares related fields (x_studio_source_location,
-    # x_studio_virtual_location, etc.) that traverse user_id -> res.users.
+    # helpdesk_ticket.py declares related fields (source_location,
+    # virtual_location, etc.) that traverse user_id -> res.users.
     # Those res.users fields were moved from Fix-repair's own res_users.py
     # to studio_usermodel_migration in v0.0.7 of that module, but the
     # manifest dep was never updated. Without this dep, Odoo's topological
@@ -32,86 +44,76 @@
     # as orphans). Manifest data path keeps them tracked across upgrades.
     # ORDER: ported.xml before field_hides.xml — the latter's xpaths
     # target fields that ported.xml adds to the composed arch.
-    'data': [
-        'data/approval_rules_relaxed.xml',
-        'data/rules_f7.xml',
-        'data/server_actions_f5.xml',
-        'data/window_actions_f4.xml',
-        'data/ir_model_pins.xml',
-        'data/fix_repair_data.xml',
-        'security/ir.model.access.csv',
-        'security/removed_handmade_access_rights.xml',
-        # 'data/repair_stages.xml',  # upgrade-testing: data, not shipped
-        # 'data/repair_sequences.xml',  # upgrade-testing: data, not shipped (sequences: models/res_company.py since v1.0.377)
-        # 'data/helpdesk_ticket_types.xml',  # upgrade-testing: data, not shipped
-        'views/repair_diagnosis_catalog_views.xml',
-        'data/repair_diagnosis_menus.xml',
-        # 'data/repair_diagnosis_seed.xml',  # upgrade-testing: data, not shipped
-        'data/helpdesk_ticket_server_actions.xml',
-        'data/project_task_server_actions.xml',
-        'data/helpdesk_general_stages_types.xml',
-        'views/helpdesk_repair_ticket_form.xml',
-        'views/helpdesk_ticket_studio_ported.xml',
-        'views/helpdesk_ticket_studio_field_hides.xml',
-        'views/helpdesk_ticket_views.xml',
-        'views/helpdesk_ticket_type_views.xml',
-        'views/project_task_studio_ported.xml',
-        'views/project_task_hide_worksheet_buttons.xml',
-        'views/project_task_view_so_button.xml',
-        'views/sale_order_studio_ported.xml',
-        'views/stock_picking_studio_ported.xml',
-        'views/res_config_settings_views.xml',
-        'views/sale_report_templates.xml',
-        'views/helpdesk_stage_studio_ported.xml',
-        'views/helpdesk_team_studio_ported.xml',
-        'views/helpdesk_ticket_type_studio_ported.xml',
-        'data/record_rules.xml',
-        'data/server_actions_v4.xml',
-        'data/automations_v4.xml',
-        'data/window_actions_v2.xml',
-        'data/mail_templates_from_routing.xml',
-        'data/record_rules_gap.xml',
-        'data/server_actions_gap.xml',
-        'data/automations_gap.xml',
-        'data/window_actions_gap.xml',
-        'data/ir_defaults_gap.xml',  # upgrade-testing: form defaults shipped; record-specific ones commented inside
-        'data/ir_defaults_unblocked.xml',  # upgrade-testing: form defaults shipped; record-specific ones commented inside
-        'views/helpdesk_stage_e_views.xml',
-        'views/helpdesk_ticket_e_views.xml',
-        'views/helpdesk_ticket_type_e_views.xml',
-        'views/repair_order_e_views.xml',
-        'views/res_users_e_views.xml',
-        'views/stock_warehouse_e_views.xml',
-        'views/x_conditions_e_views.xml',
-        'views/x_diagnosis_areas_e_views.xml',
-        'views/x_diagnosis_codes_e_views.xml',
-        'views/x_repair_accounts_e_views.xml',
-        'views/x_repair_reason_custom_e_views.xml',
-        'views/x_repair_reason_e_views.xml',
-        'views/x_repair_stages_e_views.xml',
-        'views/x_repair_sub_reason_e_views.xml',
-        'views/x_resolutions_e_views.xml',
-        'views/x_symptom_areas_e_views.xml',
-        'views/x_symptom_codes_e_views.xml',
-        'views/x_task_diagnosis_e_views.xml',
-        'views/views_final.xml',
-        'data/menus_f6.xml',
-        'data/menus_from_routing.xml',
-        'data/menus_root_deactivate.xml',
-        'views/qweb_studio_ported.xml',
-        'views/res_partner_studio_pages_content.xml',
-        # v368: replaced by models/hide_dev_extras.py (_get_view hides only what
-        # exists; the hard xpaths broke the whole form when an app was missing).
-        # 'views/res_partner_hide_dev_extras.xml',
-        # 'views/product_template_hide_dev_extras.xml',
+    "data": [
+        "security/removed_handmade_access_rights.xml",
+        "data/ir_model_data.xml",
+        "security/fix_repair_security.xml",
+        "security/ir.model.access.csv",
+        "data/helpdesk_ticket_data.xml",
+        "data/repair_order_data.xml",
+        "data/conditions_data.xml",
+        "data/diagnosis_areas_data.xml",
+        "data/diagnosis_codes_data.xml",
+        "data/resolutions_data.xml",
+        "data/symptom_areas_data.xml",
+        "data/symptom_codes_data.xml",
+        "data/account_move_line_data.xml",
+        "data/helpdesk_stage_data.xml",
+        "data/helpdesk_ticket_type_data.xml",
+        "data/project_task_data.xml",
+        "data/res_users_data.xml",
+        "data/sale_order_data.xml",
+        "data/stock_picking_data.xml",
+        "data/repair_master_data_migration_data.xml",
+        "data/repair_accounts_data.xml",
+        "data/repair_reason_custom_data.xml",
+        "data/repair_reason_data.xml",
+        "data/repair_stages_data.xml",
+        "data/repair_sub_reason_data.xml",
+        "data/task_diagnosis_data.xml",
+        "data/helpdesk_general_stage_type_data.xml",
+        "views/helpdesk_ticket_views.xml",
+        "views/repair_order_views.xml",
+        "views/conditions_views.xml",
+        "views/diagnosis_areas_views.xml",
+        "views/diagnosis_codes_views.xml",
+        "views/resolutions_views.xml",
+        "views/symptom_areas_views.xml",
+        "views/symptom_codes_views.xml",
+        "views/task_diagnosis_views.xml",
+        "views/repair_reason_custom_views.xml",
+        "views/repair_reason_views.xml",
+        "views/repair_stages_views.xml",
+        "views/repair_sub_reason_views.xml",
+        "views/helpdesk_team_views.xml",
+        "views/helpdesk_ticket_type_views.xml",
+        "views/project_task_views.xml",
+        "views/sale_order_views.xml",
+        "views/stock_picking_views.xml",
+        "views/res_config_settings_views.xml",
+        "views/helpdesk_ticket_report_analysis_views.xml",
+        "views/repair_accounts_views.xml",
+        "views/stock_warehouse_views.xml",
+        "views/helpdesk_stage_views.xml",
+        "views/res_users_views.xml",
+        "views/res_partner_views.xml",
+        "views/fix_repair_templates.xml",
+        "views/fix_repair_menus.xml",
+        # repair ticket / repair serial numbers (repair.seq, repair.serial.seq): a
+        # company-less template per code; per-company copies come from
+        # hooks.seed_repair_sequences_per_company (install / migration)
+        "data/repair_sequence_data.xml",
+        # Not loaded on this branch (upgrade-testing: data, not shipped):
+        # 'data/repair_stage_data.xml',
+        # 'data/helpdesk_ticket_type_seed_data.xml',
+        # 'data/repair_diagnosis_seed_data.xml',
+        # '_disabled/views/res_partner_hide_dev_extras.xml',
+        # '_disabled/views/product_template_hide_dev_extras.xml',
     ],
-    'assets': {
-        'web.assets_backend': [
-            'Fix-repair/static/src/scss/task_toast_triggers.scss',
-            'Fix-repair/static/src/js/task_missing_data_notifier.js',
+    "assets": {
+        "web.assets_backend": [
+            "Fix-repair/static/src/scss/task_toast_triggers.scss",
+            "Fix-repair/static/src/js/task_missing_data_notifier.js",
         ],
     },
-    'installable': True,
-    'auto_install': False,
-    'application': False,
 }

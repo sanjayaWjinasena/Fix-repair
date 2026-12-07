@@ -1,6 +1,267 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-
+  <record id="aw_f4_helpdesk_ticket_repair_job_details" model="ir.actions.act_window">
+    <field name="name">Repair Job Details</field>
+    <field name="res_model">helpdesk.ticket</field>
+    <field name="view_mode">kanban,tree,form,pivot,graph,activity</field>
+  </record>
+  <record id="aw_f4_helpdesk_ticket_repair_job_details_for_the_period_rug_only" model="ir.actions.act_window">
+    <field name="name">Repair Job Details for the Period - RUG Only</field>
+    <field name="res_model">helpdesk.ticket</field>
+    <field name="view_mode">kanban,tree,form,pivot,graph,activity</field>
+  </record>
+  <record id="helpdesk_ticket_view_form_repair" model="ir.ui.view">
+    <field name="name">helpdesk.ticket.form.repair (Fix-repair)</field>
+    <field name="model">helpdesk.ticket</field>
+    <field name="inherit_id" ref="helpdesk.helpdesk_ticket_view_form"/>
+    <field name="mode">primary</field>
+    <field name="priority">15</field>
+    <field name="arch" type="xml">
+      <xpath expr="//form" position="attributes">
+        <attribute name="class" add="o_jin_repair_ticket_form" separator=" "/>
+      </xpath>
+    </field>
+  </record>
+  <record id="view_helpdesk_ticket_form_inherit" model="ir.ui.view">
+    <field name="name">Odoo Studio: helpdesk.ticket.form customization</field>
+    <field name="model">helpdesk.ticket</field>
+    <field name="key">Fix-repair.view_helpdesk_ticket_form_4012</field>
+    <field name="type">form</field>
+    <field name="priority">99</field>
+    <field name="mode">extension</field>
+    <field name="inherit_id" ref="Fix-repair.helpdesk_ticket_view_form_repair"/>
+    <field name="arch" type="xml">
+      <data>
+        <xpath expr="//button[@name='%(stock.act_stock_return_picking)d']" position="attributes">
+          <attribute name="invisible">False</attribute>
+        </xpath>
+        <xpath expr="//button[@name='action_repair_order_form']" position="attributes">
+          <attribute name="invisible">True</attribute>
+        </xpath>
+        <xpath expr="//field[@name='team_id']" position="attributes">
+          <attribute name="force_save">1</attribute>
+          <attribute name="readonly">rug_approved == True or rug_request_sent == True or stage_name != "New" or valid_return == True or cancelled == True</attribute>
+        </xpath>
+        <xpath expr="//form[1]/sheet[1]/group[1]/group[1]/field[@name='user_id']" position="attributes">
+          <attribute name="force_save">1</attribute>
+          <attribute name="readonly">rug_approved == True or rug_request_sent == True or stage_name != "New" or valid_return == True or cancelled == True</attribute>
+        </xpath>
+        <xpath expr="//form[1]/sheet[1]/group[1]/group[1]/field[@name='user_id']" position="after">
+          <xpath expr="//field[@name='ticket_type_id']" position="move"/>
+        </xpath>
+        <xpath expr="//field[@name='domain_user_ids']" position="after">
+          <field name="rug_repair" force_save="1" readonly="True" invisible="rug_repair != True"/>
+          <field name="rug_confirmed" force_save="1" readonly="True" invisible="rug_confirmed != True"/>
+          <field name="normal_repair_with_serial_no" force_save="1" readonly="True" invisible="normal_repair_with_serial_no != True"/>
+          <field name="normal_repair_without_serial_no" force_save="1" readonly="True" invisible="normal_repair_without_serial_no != True"/>
+          <field name="return_receipt_location" options="{'no_create': True}" required="user_id" force_save="1" readonly="rug_approved == True or rug_request_sent == True or valid_confirm_return == True or repair_serial_created == True or cancelled == True or not user_id"/>
+          <field name="repair_location" invisible="False" force_save="1" readonly="True"/>
+          <field name="repair_reason" widget="many2many_tags" required="user_id" force_save="1" readonly="cancelled == True or not user_id or stage_name != &quot;New&quot;"/>
+          <field name="job_location" required="valid_confirm_return == True" force_save="0" readonly="False"/>
+        </xpath>
+        <xpath expr="//field[@name='tag_ids']" position="attributes">
+          <attribute name="invisible">True</attribute>
+        </xpath>
+        <xpath expr="//field[@name='tag_ids']" position="after">
+          <field name="re_estimate_status" force_save="1" readonly="True"/>
+          <field name="re_estimate_count" widget="many2one_reference" options="{'enable_formatting': false}" force_save="1" readonly="True"/>
+        </xpath>
+        <xpath expr="//field[@name='partner_id']" position="attributes">
+          <attribute name="force_save">0</attribute>
+          <attribute name="readonly">False</attribute>
+          <attribute name="required">user_id</attribute>
+        </xpath>
+        <xpath expr="//field[@name='partner_id']" position="after">
+          <field name="partner_name" invisible="partner_id" force_save="1" readonly="cancelled == True or not user_id"/>
+          <field name="partner_email" string="Email" force_save="1" readonly="cancelled == True or not user_id or stage_name == &quot;Handed Over to Customer&quot; or stage_name == &quot;Cancelled&quot;"/>
+        </xpath>
+        <xpath expr="//field[@name='partner_phone']" position="attributes">
+          <attribute name="force_save">1</attribute>
+          <attribute name="readonly">cancelled == True or not user_id</attribute>
+        </xpath>
+        <xpath expr="//field[@name='email_cc']" position="attributes">
+          <attribute name="force_save">1</attribute>
+          <attribute name="readonly">cancelled == True or not user_id</attribute>
+        </xpath>
+        <xpath expr="//field[@name='email_cc']" position="after">
+          <field name="serial_no" invisible="product_id and repair_tracking != &quot;serial&quot;" required="rug_repair == True or normal_repair_with_serial_no == True" force_save="1" readonly="rug_approved == True or rug_request_sent == True or normal_repair_without_serial_no == True or not ticket_type_id or stage_name != &quot;New&quot; or valid_return == True or cancelled == True or not user_id"/>
+        </xpath>
+        <xpath expr="//form[1]/sheet[1]/group[1]/group[2]/field[@name='sale_line_id']" position="after">
+          <field name="product_id" invisible="not use_credit_notes and not use_product_returns and not use_product_repairs" required="normal_repair_with_serial_no == True" force_save="0" readonly="False"/>
+          <xpath expr="//field[@name='commercial_partner_id']" position="move"/>
+          <field name="send_to_factory" invisible="True"/>
+          <field name="receive_at_factory" invisible="True"/>
+          <field name="send_to_centre" invisible="True"/>
+          <field name="receive_at_centre" invisible="True"/>
+          <field name="valid_confirm_return" invisible="True"/>
+          <field name="handed_over" invisible="True"/>
+          <field name="repair_tracking" force_save="1" readonly="True"/>
+          <field name="repair_serial_created" invisible="True"/>
+          <field name="rug_approval_status" invisible="True"/>
+          <field name="source_location" force_save="1" readonly="True"/>
+          <field name="source_location_1" force_save="1" readonly="True" invisible="True"/>
+          <field name="cancel_reason" invisible="not product_id or ( normal_repair_without_serial_no == True and repair_serial_created != True )" force_save="1" readonly="cancelled == True or stage_name == &quot;Estimation Approval Received&quot; or stage_name == &quot;Advance Received&quot; or stage_name == &quot;Repair Started&quot; or stage_name == &quot;Repair Completed&quot; or stage_name == &quot;Sent to Sales Centre&quot; or stage_name == &quot;Received at Sales Centre&quot; or stage_name == &quot;Handed Over to Customer&quot; or stage_name == &quot;Cancelled&quot;"/>
+          <field name="fsm_task_done" invisible="True"/>
+          <field name="cancelled_2" invisible="True"/>
+          <field name="qty" invisible="True"/>
+          <field name="sales_price" invisible="True"/>
+          <field name="items" widget="many2many_tags"/>
+          <field name="quick_repair_status" force_save="1" readonly="True"/>
+          <field name="user_location_validation" invisible="True"/>
+          <field name="stage_name" invisible="True"/>
+          <field name="sn_updated" invisible="True"/>
+          <field name="sale_order" invisible="True"/>
+          <field name="fully_paid_so" invisible="True"/>
+          <field name="balance_due" invisible="True"/>
+          <field name="reopen_status" invisible="True"/>
+          <field name="cancel_status" invisible="True"/>
+          <field name="cancelled_stage_id" invisible="True"/>
+          <field name="reopened" invisible="True"/>
+          <field name="cancelled" invisible="True"/>
+          <field name="virtual_location" invisible="True"/>
+          <field name="virtual_location_1" invisible="True"/>
+          <field name="virtual_location_id" invisible="True"/>
+          <field name="valid_return" invisible="rug_repair == True or serial_no or normal_repair_with_serial_no == True or normal_repair_without_serial_no == True or ( not use_credit_notes and not use_product_returns and not use_product_repairs )" force_save="1" readonly="rug_repair == True"/>
+          <field name="stage_date" invisible="True"/>
+          <field name="pick_id" invisible="True"/>
+          <field name="picking_id" invisible="True"/>
+          <xpath expr="//form[1]/sheet[1]/group[1]/group[2]/field[@name='sale_order_id'][2]" position="move"/>
+          <xpath expr="//form[1]/sheet[1]/group[1]/group[2]/field[@name='sale_order_id'][2]" position="move"/>
+          <xpath expr="//field[@name='display_invoice_button']" position="move"/>
+          <field name="rug_request_sent" invisible="True"/>
+        </xpath>
+        <xpath expr="//form[1]/sheet[1]/group[1]/group[2]/field[@name='sale_line_id'][2]" position="after">
+          <field name="rug_approved" invisible="True"/>
+          <field name="lot_id" invisible="rug_repair == True or serial_no or normal_repair_with_serial_no == True or normal_repair_without_serial_no == True or ( not use_credit_notes and not use_product_returns and not use_product_repairs )" force_save="1" readonly="rug_repair == True"/>
+        </xpath>
+        <xpath expr="//form[1]/sheet[1]/group[1]" position="after">
+          <notebook name="studio_notebook_2qc_1j0bd1828">
+            <page string="Factory Repair Details" name="studio_page_2qc" invisible="job_location != &quot;Factory Repair&quot;">
+              <group name="studio_group_81h_1j0bd4it8">
+                <group name="studio_group_81h_left" string="Repair Transfer Details (Sales Centre)">
+                  <field name="s_shipped_date" force_save="1" readonly="True"/>
+                  <field name="s_shipped_by" force_save="1" readonly="True"/>
+                  <field name="s_received_date" force_save="1" readonly="True"/>
+                  <field name="s_received_by" force_save="1" readonly="True"/>
+                </group>
+                <group name="studio_group_81h_right" string="Repair Transfer Details (Factory)">
+                  <field name="f_shipped_date" force_save="1" readonly="True"/>
+                  <field name="f_shipped_by" force_save="1" readonly="True"/>
+                  <field name="f_received_date" force_save="1" readonly="True"/>
+                  <field name="f_received_by" force_save="1" readonly="True"/>
+                </group>
+              </group>
+              <group name="studio_group_jm_1j0bd7u5v">
+                <group name="studio_group_jm_left" string="Delivery Details">
+                  <field name="driver_name" force_save="1" readonly="True"/>
+                  <field name="vehicle_details" force_save="1" readonly="True"/>
+                </group>
+                <group name="studio_group_jm_right"/>
+              </group>
+            </page>
+            <page string="Repair Status" name="studio_page_7uo_1j0bd3be1" invisible="True">
+              <group name="studio_group_7uo">
+                <group name="studio_group_7uo_left" string="Status Log">
+                  <field name="create_uid"/>
+                  <field name="create_date"/>
+                  <field name="created_by_1" force_save="1" readonly="True"/>
+                  <field name="created_on_1" force_save="1" readonly="True"/>
+                  <field name="created_by_2" force_save="1" readonly="True"/>
+                  <field name="created_on_2" force_save="1" readonly="True"/>
+                  <field name="created_by_3" force_save="1" readonly="True"/>
+                  <field name="created_on_3" force_save="1" readonly="True"/>
+                  <field name="created_by_4" force_save="1" readonly="True"/>
+                  <field name="created_on_4" force_save="1" readonly="True"/>
+                </group>
+                <group name="studio_group_7uo_right" string="Status Log">
+                  <field name="created_by_5" force_save="1" readonly="True"/>
+                  <field name="created_on_5" force_save="1" readonly="True"/>
+                  <field name="created_by_6" force_save="1" readonly="True"/>
+                  <field name="created_on_6" force_save="1" readonly="True"/>
+                  <field name="created_by_7" force_save="1" readonly="True"/>
+                  <field name="created_on_7" force_save="1" readonly="True"/>
+                  <field name="created_by_8" force_save="1" readonly="True"/>
+                  <field name="created_on_8" force_save="1" readonly="True"/>
+                  <field name="created_by_9" force_save="1" readonly="True"/>
+                  <field name="created_on_9" force_save="1" readonly="True"/>
+                  <field name="created_by_10" force_save="1" readonly="True"/>
+                  <field name="created_on_10" force_save="1" readonly="True"/>
+                </group>
+              </group>
+            </page>
+          </notebook>
+        </xpath>
+        <xpath expr="//form[1]/sheet[1]/notebook[not(@name)][1]" position="inside">
+          <page string="Warranty Details" name="studio_page_2rr_1igln0ot0" invisible="normal_repair_without_serial_no == True">
+            <group name="studio_group_2rr">
+              <group name="studio_group_2rr_left">
+                <field name="warranty_card" widget="tablet_image" required="rug_confirmed == True"/>
+              </group>
+              <group name="studio_group_2rr_right">
+                <field name="related_information" widget="tablet_image"/>
+              </group>
+            </group>
+          </page>
+          <page string="Cancel/ Reopen Log" name="studio_page_5b5_1igln4fa1">
+            <group name="studio_group_5b5">
+              <group name="studio_group_5b5_left">
+                <field name="cancelled_by" force_save="1" readonly="True"/>
+                <field name="cancelled_date" force_save="1" readonly="True"/>
+                <field name="reopened_by" force_save="1" readonly="True"/>
+                <field name="reopened_date" force_save="1" readonly="True"/>
+              </group>
+            </group>
+          </page>
+        </xpath>
+        <xpath expr="//field[@name='ticket_type_id']" position="attributes">
+          <attribute name="force_save">1</attribute>
+          <attribute name="readonly">rug_approved == True or rug_request_sent == True or repair_serial_created == True or valid_return == True or cancelled == True or not user_id or stage_name != "New"</attribute>
+          <attribute name="required">user_id</attribute>
+        </xpath>
+        <xpath expr="//form[1]/sheet[1]/group[1]/group[2]/field[@name='sale_order_id'][2]" position="attributes">
+          <attribute name="groups">!sales_team.group_sale_salesman</attribute>
+          <attribute name="invisible">False</attribute>
+          <attribute name="options">{"no_open": True}</attribute>
+          <attribute name="readonly">1</attribute>
+        </xpath>
+      </data>
+    </field>
+  </record>
+    <record id="helpdesk_ticket_form_hide_studio_fields" model="ir.ui.view">
+        <field name="name">helpdesk.ticket.form.hide.studio.fields</field>
+        <field name="model">helpdesk.ticket</field>
+        <field name="inherit_id" ref="Fix-repair.helpdesk_ticket_view_form_repair"/>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='rug_repair']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='rug_confirmed']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='quick_repair_status']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='cancel_reason']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='items']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='source_location_1']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='repair_tracking']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='normal_repair_with_serial_no']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='normal_repair_without_serial_no']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+        </field>
+    </record>
     <record id="helpdesk_ticket_form_assign_to_me" model="ir.ui.view">
         <field name="name">helpdesk.ticket.form.assign.to.me</field>
         <field name="model">helpdesk.ticket</field>
@@ -15,11 +276,7 @@
             </xpath>
 
             <xpath expr="//div[@name='button_box']" position="inside">
-                <button name="action_view_repair_pickings"
-                        type="object"
-                        class="oe_stat_button"
-                        icon="fa-truck"
-                        invisible="repair_picking_count == 0">
+                <button name="action_view_repair_pickings" type="object" class="oe_stat_button" icon="fa-truck" invisible="repair_picking_count == 0">
                     <field name="repair_picking_count" widget="statinfo" string="Movements"/>
                 </button>
             </xpath>
@@ -27,7 +284,7 @@
             <!-- Hide the standard helpdesk_stock 'Returns' button — it
                  shows only the ticket's standard picking_ids subset, while
                  our Movements button above captures every transfer
-                 stamped with x_studio_helpdesk_ticket_id (returns,
+                 stamped with helpdesk_ticket_id (returns,
                  dispatches, factory transit, etc). Kept unconditional
                  because our Movements button replaces it on every ticket
                  that renders this form. -->
@@ -37,35 +294,15 @@
 
             <xpath expr="//header" position="inside">
 
-                <button name="action_send_to_factory"
-                        type="object"
-                        string="Send to Factory"
-                        class="btn-primary"
-                        invisible="repair_stage_state != 'new'"/>
+                <button name="action_send_to_factory" type="object" string="Send to Factory" class="btn-primary" invisible="repair_stage_state != 'new'"/>
 
-                <button name="action_received_at_factory"
-                        type="object"
-                        string="Received at Factory"
-                        class="btn-primary"
-                        invisible="repair_stage_state != 'sent_to_factory'"/>
+                <button name="action_received_at_factory" type="object" string="Received at Factory" class="btn-primary" invisible="repair_stage_state != 'sent_to_factory'"/>
 
-                <button name="action_send_to_sales_centre"
-                        type="object"
-                        string="Send to Sales Centre"
-                        class="btn-primary"
-                        invisible="not task_done"/>
+                <button name="action_send_to_sales_centre" type="object" string="Send to Sales Centre" class="btn-primary" invisible="not task_done"/>
 
-                <button name="action_received_at_sales_centre"
-                        type="object"
-                        string="Received at Sales Centre"
-                        class="btn-primary"
-                        invisible="repair_stage_state != 'sent_to_sales_centre'"/>
+                <button name="action_received_at_sales_centre" type="object" string="Received at Sales Centre" class="btn-primary" invisible="repair_stage_state != 'sent_to_sales_centre'"/>
 
-                <button name="action_assign_to_me"
-                        type="object"
-                        string="Assign to Me"
-                        class="btn-primary"
-                        invisible="user_id == uid"/>
+                <button name="action_assign_to_me" type="object" string="Assign to Me" class="btn-primary" invisible="user_id == uid"/>
 
             </xpath>
 
@@ -90,7 +327,6 @@
 
         </field>
     </record>
-
     <!--
         Hide a set of ticket-form fields that no longer belong in the
         current UX. All of these keep their DB columns, computes, and
@@ -152,8 +388,7 @@
     <record id="helpdesk_ticket_kanban_no_drag" model="ir.ui.view">
         <field name="name">helpdesk.ticket.kanban.no.drag</field>
         <field name="model">helpdesk.ticket</field>
-        <field name="inherit_id"
-               ref="helpdesk.helpdesk_ticket_view_kanban"/>
+        <field name="inherit_id" ref="helpdesk.helpdesk_ticket_view_kanban"/>
         <field name="priority">100</field>
         <field name="arch" type="xml">
             <xpath expr="//kanban" position="attributes">
@@ -180,7 +415,6 @@
             <xpath expr="//field[@name='activity_ids'][@widget='kanban_activity']" position="replace"/>
         </field>
     </record>
-
     <record id="helpdesk_ticket_form_statusbar_readonly" model="ir.ui.view">
         <field name="name">helpdesk.ticket.form.statusbar.readonly</field>
         <field name="model">helpdesk.ticket</field>
@@ -211,13 +445,11 @@
                 view-level readonly. Their advancement path stays
                 intact.
             -->
-            <xpath expr="//field[@name='stage_id']"
-                   position="attributes">
+            <xpath expr="//field[@name='stage_id']" position="attributes">
                 <attribute name="readonly">1</attribute>
             </xpath>
         </field>
     </record>
-
     <!-- Safe hides — targets are always present on any DB. Studio-field
          hides moved to views/helpdesk_ticket_studio_field_hides.xml
          and loaded conditionally via post_init_hook so stand-alone
@@ -234,31 +466,225 @@
             </xpath>
         </field>
     </record>
-
-    <!--
-        Remove the 3-dots dropdown from helpdesk team dashboard cards.
-        The base helpdesk_team_view_kanban's kanban-menu template
-        offers Configuration / SLA Policies / Stages / Types / KPI
-        Settings + a Report section — all of which are admin-tier
-        management actions. Casual users clicking through a team card
-        to view its tickets shouldn't see this menu. Same "empty the
-        kanban-menu template" pattern as v218 on ticket cards: with
-        no menu items rendered, the 3-dots trigger button hides.
-
-        Priority 99 (no conflict expected — Studio typically doesn't
-        touch the team kanban).
-    -->
-    <record id="helpdesk_team_kanban_no_menu" model="ir.ui.view">
-        <field name="name">helpdesk.team.kanban.no.menu</field>
-        <field name="model">helpdesk.team</field>
-        <field name="inherit_id"
-               ref="helpdesk.helpdesk_team_view_kanban"/>
-        <field name="priority">99</field>
-        <field name="arch" type="xml">
-            <xpath expr="//templates/t[@t-name='kanban-menu']" position="replace">
-                <t t-name="kanban-menu"/>
-            </xpath>
-        </field>
+  <record id="action_repair_job_details" model="ir.actions.act_window">
+    <field name="name">Repair Job Details</field>
+    <field name="res_model">helpdesk.ticket</field>
+    <field name="view_mode">kanban,tree,form,pivot,graph,activity</field>
+  </record>
+  <record id="action_repair_job_details_for_the_period_rug_only" model="ir.actions.act_window">
+    <field name="name">Repair Job Details for the Period - RUG Only</field>
+    <field name="res_model">helpdesk.ticket</field>
+    <field name="view_mode">kanban,tree,form,pivot,graph,activity</field>
+  </record>
+    <record id="view_helpdesk_ticket_kanban_inherit" model="ir.ui.view">
+      <field name="name">Odoo Studio: helpdesk.ticket.kanban customization</field>
+      <field name="model">helpdesk.ticket</field>
+      <field name="type">kanban</field>
+      <field name="priority">99</field>
+      <field name="inherit_id" ref="helpdesk.helpdesk_ticket_view_kanban"/>
+      <field name="mode">extension</field>
+      <field name="arch" type="xml">
+        <data>
+  <xpath expr="//field[@name='ticket_type_id']" position="after">
+    <field name="quick_repair_status" display="full" invisible="quick_repair_status != 'Quick Repair'"/>
+    <field name="rug_confirmed" display="full" invisible="1"/>
+    <field name="rug_approval_status" display="full" invisible="rug_confirmed != True"/>
+    <field name="material_availability" display="full"/>
+  </xpath>
+  <xpath expr="//div[@class='o_kanban_record_body']/field[@name='tag_ids']" position="after">
+    <field name="create_date" display="full"/>
+    <field name="cancel_status" display="full" invisible="cancel_status == 'None'"/>
+    <field name="cancelled_date" display="full" invisible="cancel_status == 'None'"/>
+    <field name="reopen_status" display="full" invisible="reopen_status == 'None'"/>
+    <field name="reopened_date" display="full" invisible="reopen_status == 'None'"/>
+    <field name="stage_date" display="full"/>
+  </xpath>
+</data>
+      </field>
+    </record>
+    <record id="view_helpdesk_ticket_tree_inherit" model="ir.ui.view">
+      <field name="name">Odoo Studio: helpdesk.ticket.tree customization</field>
+      <field name="model">helpdesk.ticket</field>
+      <field name="type">tree</field>
+      <field name="priority">900</field>
+      <field name="inherit_id" ref="helpdesk.helpdesk_tickets_view_tree"/>
+      <field name="mode">extension</field>
+      <field name="arch" type="xml">
+        <data>
+  <xpath expr="//field[@name='partner_id']" position="replace"/>
+  <xpath expr="//tree[1]/field[@name='team_id']" position="replace">
+    <field name="partner_name" optional="show"/>
+    <field name="create_date" optional="show" widget="date"/>
+    <field optional="show" name="materials_used" string="Materials Used"/>
+    <field optional="show" name="quantity" string="Quantity"/>
+    <field optional="show" name="unit_price" string="Unit Price"/>
+    <field name="items" optional="show" widget="many2many_tags"/>
+    <field name="qty" optional="show"/>
+    <field name="sales_price" optional="show"/>
+    <field name="close_date" optional="show"/>
+  </xpath>
+  <xpath expr="//field[@name='legend_done']" position="after">
+    <field name="sale_order" optional="show"/>
+  </xpath>
+  <xpath expr="//field[@name='sla_deadline']" position="after">
+    <field name="repair_reason" optional="show" widget="many2many_tags"/>
+  </xpath>
+</data>
+      </field>
+    </record>
+    <record id="view_helpdesk_ticket_form_button" model="ir.ui.view">
+      <field name="name">Odoo Studio: helpdesk.ticket.form-button</field>
+      <field name="model">helpdesk.ticket</field>
+      <field name="type">form</field>
+      <field name="priority">50000</field>
+      <field name="active" eval="False"/>
+      <field name="inherit_id" ref="Fix-repair.helpdesk_ticket_view_form_repair"/>
+      <field name="mode">extension</field>
+      <field name="arch" type="xml">
+        <data>
+    <xpath expr="//form" position="inside"><field name="cancelled" invisible="1"/><field name="job_location" invisible="1"/><field name="normal_repair_with_serial_no" invisible="1"/><field name="normal_repair_without_serial_no" invisible="1"/><field name="pick_id" invisible="1"/><field name="receive_at_factory" invisible="1"/><field name="repair_serial_created" invisible="1"/><field name="rug_repair" invisible="1"/><field name="sn_updated" invisible="1"/><field name="valid_confirm_return" invisible="1"/><field name="valid_return" invisible="1"/><field name="virtual_location_id" invisible="1"/></xpath><!-- STRIPPED malformed xpath comment block -->
+    
+    <xpath expr="//header/button[@name='%(helpdesk_repair.action_repair_order_form)d']" position="attributes">
+      <attribute name="invisible">(use_product_repairs == False) or ((pickings_count == 0) or (cancelled == True))</attribute></xpath>
+  <!-- STRIPPED xpath sale_order_id: not on ported parent view -->
+    
+     <!-- STRIPPED malformed xpath comment block -->
+    
+    <!-- STRIPPED malformed xpath comment block -->
+    
+    <!-- STRIPPED malformed xpath comment block -->
+    
+    <xpath expr="//button[@name='%(stock.act_stock_return_picking)d']" position="attributes">
+      <attribute name="invisible">((sn_updated == False) and (normal_repair_without_serial_no == False)) or ((rug_repair != True) or ((ticket_type_id == False) or ((valid_return == True) or ((use_product_returns == False) or (cancelled == True)))))</attribute></xpath>
+    
+    <!-- STRIPPED malformed xpath comment block -->
+    
+    <xpath expr="//button[@name='action_generate_fsm_task']" position="attributes">
+      <attribute name="invisible">((receive_at_factory == False) and (job_location == 'Factory Repair')) or ((valid_confirm_return == False) or ((valid_return == False) or ((use_fsm == False) or ((fsm_task_count &gt; 0) or (cancelled == True)))))</attribute></xpath>
+   
+    <xpath expr="//button[@name='%(stock.act_stock_return_picking)d']" position="attributes">
+      <attribute name="context">{'default_ticket_id': id, 'default_company_id': company_id, 'default_picking_id': pick_id}</attribute>
+    </xpath>
+    
+    <!-- STRIPPED malformed xpath comment block -->
+    
+    <!-- STRIPPED malformed xpath comment block -->
+    
+    <xpath expr="//header/button[@name='assign_ticket_to_self']" position="before">
+     <!-- STRIPPED action button aid=2159 unresolvable -->
+    </xpath>
+    
+    <xpath expr="//header/button[@name='%(stock.act_stock_return_picking)d']" position="before">
+     <!-- STRIPPED action button aid=2450 unresolvable -->
+    </xpath>
+    
+    <xpath expr="//header/button[@name='assign_ticket_to_self']" position="after">
+      <button type="action" name="%(stock.act_stock_return_picking)d" groups="stock.group_stock_user" string="Receipt" context="{'default_ticket_id': id, 'default_company_id': company_id, 'default_location_id': virtual_location_id, 'default_picking_id': pick_id}" invisible="((repair_serial_created == False) and (normal_repair_without_serial_no == True)) or ((normal_repair_without_serial_no == False) or ((normal_repair_with_serial_no == True) or ((rug_repair == True) or ((valid_return == True) or ((ticket_type_id == False) or ((use_product_returns == False) or (cancelled == True)))))))"/>
+    </xpath>
+    
+    <xpath expr="//header/button[@name='%(stock.act_stock_return_picking)d'][2]" position="after">
+      <button type="action" name="%(stock.act_stock_return_picking)d" groups="stock.group_stock_user" string="Receipt" context="{'default_ticket_id': id, 'default_company_id': company_id, 'default_picking_id': pick_id}" invisible="((sn_updated == False) and (normal_repair_without_serial_no == False)) or ((normal_repair_without_serial_no == True) or ((normal_repair_with_serial_no == False) or ((rug_repair == True) or ((valid_return == True) or ((ticket_type_id == False) or ((use_product_returns == False) or (cancelled == True)))))))"/>
+    </xpath>
+    
+    <xpath expr="//header/button[@name='%(stock.act_stock_return_picking)d'][3]" position="before">
+      <!-- STRIPPED action button aid=1994 unresolvable -->
+    </xpath>
+    
+    <!-- STRIPPED xpath: numeric button ref unresolvable -->
+    
+    <xpath expr="//field[@name='stage_id']" position="attributes">
+    <attribute name="options">{'clickable': False}</attribute>
+    </xpath>
+    
+    <xpath expr="//header/button[@name='action_generate_fsm_task']" position="before">
+      <!-- STRIPPED action button aid=2001 unresolvable -->
+    </xpath>
+    
+    <!-- STRIPPED xpath: numeric button ref unresolvable -->
+    
+    <!-- STRIPPED xpath: numeric button ref unresolvable -->
+    
+    <!-- STRIPPED xpath: numeric button ref unresolvable -->
+    
+    <!-- STRIPPED xpath: numeric button ref unresolvable -->
+    
+    <!-- STRIPPED xpath: numeric button ref unresolvable -->
+    
+    <!-- STRIPPED xpath: numeric button ref unresolvable -->
+    
+    <!-- STRIPPED malformed xpath comment block -->
+    
+    <!-- STRIPPED xpath: numeric button ref unresolvable -->
+    
+    <!-- STRIPPED xpath: numeric button ref unresolvable -->
+    
+    <!-- STRIPPED xpath: numeric button ref unresolvable -->
+    
+    <!-- STRIPPED xpath: numeric button ref unresolvable -->
+    
+  </data>
+      </field>
     </record>
 
+  <!-- General Tickets: tickets of teams that are not a Repair Team, in Odoo's standard ticket form. -->
+  <record id="action_helpdesk_ticket_general" model="ir.actions.act_window">
+    <field name="name">General Tickets</field>
+    <field name="res_model">helpdesk.ticket</field>
+    <field name="view_mode">tree,kanban,form,activity</field>
+    <field name="domain">['|', ('team_id', '=', False), ('team_id.repair_team', '=', False)]</field>
+    <field name="context">{'jin_general_ticket': True}</field>
+    <field name="help" type="html">
+      <p class="o_view_nocontent_smiling_face">No general tickets yet</p>
+      <p>Tickets of teams that are not a Repair Team appear here and open in Odoo's standard ticket form.</p>
+    </field>
+  </record>
+  <record id="action_helpdesk_ticket_general_view_tree" model="ir.actions.act_window.view">
+    <field name="sequence">1</field>
+    <field name="view_mode">tree</field>
+    <field name="view_id" ref="helpdesk.helpdesk_tickets_view_tree"/>
+    <field name="act_window_id" ref="action_helpdesk_ticket_general"/>
+  </record>
+  <record id="action_helpdesk_ticket_general_view_kanban" model="ir.actions.act_window.view">
+    <field name="sequence">2</field>
+    <field name="view_mode">kanban</field>
+    <field name="view_id" ref="helpdesk.helpdesk_ticket_view_kanban"/>
+    <field name="act_window_id" ref="action_helpdesk_ticket_general"/>
+  </record>
+  <record id="action_helpdesk_ticket_general_view_form" model="ir.actions.act_window.view">
+    <field name="sequence">3</field>
+    <field name="view_mode">form</field>
+    <field name="view_id" ref="helpdesk.helpdesk_ticket_view_form"/>
+    <field name="act_window_id" ref="action_helpdesk_ticket_general"/>
+  </record>
+
+  <!-- Ticket types / teams: Odoo's standard form offers general ones only, the Repair form Repair ones only. -->
+  <record id="helpdesk_ticket_view_form_general_types" model="ir.ui.view">
+    <field name="name">helpdesk.ticket.form.general_types (Fix-repair)</field>
+    <field name="model">helpdesk.ticket</field>
+    <field name="inherit_id" ref="helpdesk.helpdesk_ticket_view_form"/>
+    <field name="priority">90</field>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='ticket_type_id']" position="attributes">
+        <attribute name="domain">[('repair_type', '=', False)]</attribute>
+      </xpath>
+      <!-- a ticket in a Repair team must use the Repair form (its rules and buttons) -->
+      <xpath expr="//field[@name='team_id']" position="attributes">
+        <attribute name="domain">[('repair_team', '=', False)]</attribute>
+      </xpath>
+    </field>
+  </record>
+  <record id="helpdesk_ticket_view_form_repair_types" model="ir.ui.view">
+    <field name="name">helpdesk.ticket.form.repair_types (Fix-repair)</field>
+    <field name="model">helpdesk.ticket</field>
+    <field name="inherit_id" ref="helpdesk_ticket_view_form_repair"/>
+    <field name="priority">200</field>
+    <field name="arch" type="xml">
+      <xpath expr="//field[@name='ticket_type_id']" position="attributes">
+        <attribute name="domain">[('repair_type', '=', True)]</attribute>
+      </xpath>
+      <xpath expr="//field[@name='team_id']" position="attributes">
+        <attribute name="domain">[('repair_team', '=', True)]</attribute>
+      </xpath>
+    </field>
+  </record>
 </odoo>

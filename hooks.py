@@ -1,7 +1,6 @@
-# -*- coding: utf-8 -*-
 """Post-install cleanup hook for Fix-repair.
 
-Once the 12 res.partner x_studio_* fields ported in v225 have Python
+Once the 12 res.partner Studio fields ported in v225 have Python
 declarations here, the `studio_customization` ir.model.data (xmlid) rows
 that used to own them are pure duplicate metadata. This hook removes
 those redundant xmlids so `ir.model.fields.modules` no longer reads
@@ -13,6 +12,7 @@ Scope: only the 12 fields listed below, only their ir.model.data rows
 where module='studio_customization'. Field records themselves and
 their column data are left alone. Idempotent.
 """
+
 import logging
 import os
 
@@ -36,20 +36,20 @@ _STUDIO_DEPENDENT_VIEW_FILES = []
 # Kept in sync with models/res_partner.py.
 _PORTED_PARTNER_FIELDS = (
     # bank guarantee documents
-    'x_studio_bank_guarantee_docs',
-    'x_studio_bank_guarantee_docs_filename',
-    'x_studio_mandatory_bank_guarantee',
+    "bank_guarantee_docs",
+    "bank_guarantee_docs_filename",
+    "mandatory_bank_guarantee",
     # vendor master
-    'x_studio_vendor_account',
-    'x_studio_vendor_name',
-    'x_studio_address',
+    "vendor_account",
+    "vendor_name",
+    "address",
     # VAT / SVAT compliance
-    'x_studio_vat_registered',
-    'x_studio_vat_registration_number',
-    'x_studio_vat_registration_status',
-    'x_studio_vat_exempted_number',
-    'x_studio_svat_registration_number',
-    'x_studio_svat_registration_status',
+    "vat_registered",
+    "vat_registration_number",
+    "vat_registration_status",
+    "vat_exempted_number",
+    "svat_registration_number",
+    "svat_registration_status",
 )
 
 
@@ -59,27 +59,31 @@ def strip_studio_xmlids_for_ported_fields(env):
     Called from post_init_hook (fresh install) and from
     migrations/17.0.1.0.225/post-migration.py (existing DB upgrade).
     """
-    Fields = env['ir.model.fields'].sudo()
-    IMD = env['ir.model.data'].sudo()
+    Fields = env["ir.model.fields"].sudo()
+    IMD = env["ir.model.data"].sudo()
 
-    field_ids = Fields.search([
-        ('model', '=', 'res.partner'),
-        ('name', 'in', list(_PORTED_PARTNER_FIELDS)),
-    ]).ids
+    field_ids = Fields.search(
+        [
+            ("model", "=", "res.partner"),
+            ("name", "in", list(_PORTED_PARTNER_FIELDS)),
+        ]
+    ).ids
     if not field_ids:
         return
 
-    stale = IMD.search([
-        ('module', '=', 'studio_customization'),
-        ('model', '=', 'ir.model.fields'),
-        ('res_id', 'in', field_ids),
-    ])
+    stale = IMD.search(
+        [
+            ("module", "=", "studio_customization"),
+            ("model", "=", "ir.model.fields"),
+            ("res_id", "in", field_ids),
+        ]
+    )
     if not stale:
         return
 
     _logger.info(
         "Fix-repair: unlinking %d studio_customization xmlids for the "
-        "res.partner x_studio_* fields now owned by Fix-repair.",
+        "res.partner Studio fields now owned by Fix-repair.",
         len(stale),
     )
     stale.unlink()
@@ -104,17 +108,18 @@ def load_post_init_view_files(env):
     (they define the full repair-flow field layout on
     helpdesk.ticket). The gate was defensive when the arches used
     to hit fields that weren't Python-declared; the field audit
-    (2026-08-12) confirmed all 91 x_studio_* refs already have
+    (2026-08-12) confirmed all 91 Studio field refs already have
     Python declarations in Fix-repair (state=base), so loading is
     safe on both envs.
     """
-    module_path = get_module_path('Fix-repair')
+    module_path = get_module_path("Fix-repair")
     for rel_path in _STUDIO_DEPENDENT_VIEW_FILES:
         full_path = os.path.join(module_path, rel_path)
         if not os.path.exists(full_path):
             _logger.warning(
                 "Fix-repair: %s listed as conditional data but missing "
-                "on disk — skipping.", rel_path,
+                "on disk — skipping.",
+                rel_path,
             )
             continue
         _logger.info("Fix-repair: loading %s.", rel_path)
@@ -124,12 +129,12 @@ def load_post_init_view_files(env):
         # `env.context` access inside xml_import.__init__.
         convert_file(
             env,
-            'Fix-repair',
+            "Fix-repair",
             rel_path,
             {},
-            mode='init',
+            mode="init",
             noupdate=False,
-            kind='data',
+            kind="data",
             pathname=full_path,
         )
 
@@ -139,22 +144,22 @@ def load_post_init_view_files(env):
 load_conditional_studio_view_hides = load_post_init_view_files
 
 
-# v243: 12 repair-pipeline stage xmlids from data/repair_stages.xml.
+# v243: 12 repair-pipeline stage xmlids from data/repair_stage_data.xml.
 # Kept in sync with that file. Used by attach_repair_stages_to_all_teams
 # to iterate over the newly-seeded stages.
 _REPAIR_STAGE_XMLIDS = (
-    'Fix-repair.stage_sent_to_factory',
-    'Fix-repair.stage_received_at_factory',
-    'Fix-repair.stage_diagnosis',
-    'Fix-repair.stage_estimation_sent_to_customer',
-    'Fix-repair.stage_estimation_approval_received',
-    'Fix-repair.stage_advance_received',
-    'Fix-repair.stage_repair_started',
-    'Fix-repair.stage_repair_completed',
-    'Fix-repair.stage_sent_to_sales_centre',
-    'Fix-repair.stage_received_at_sales_centre',
-    'Fix-repair.stage_handed_over_to_customer',
-    'Fix-repair.stage_cancelled',
+    "Fix-repair.stage_sent_to_factory",
+    "Fix-repair.stage_received_at_factory",
+    "Fix-repair.stage_diagnosis",
+    "Fix-repair.stage_estimation_sent_to_customer",
+    "Fix-repair.stage_estimation_approval_received",
+    "Fix-repair.stage_advance_received",
+    "Fix-repair.stage_repair_started",
+    "Fix-repair.stage_repair_completed",
+    "Fix-repair.stage_sent_to_sales_centre",
+    "Fix-repair.stage_received_at_sales_centre",
+    "Fix-repair.stage_handed_over_to_customer",
+    "Fix-repair.stage_cancelled",
 )
 
 
@@ -170,8 +175,8 @@ def attach_repair_stages_to_all_teams(env):
     Idempotent — re-runs find the team already in stage.team_ids and
     no-op via set() semantics on the m2m write.
     """
-    Stage = env['helpdesk.stage'].sudo()
-    Team = env['helpdesk.team'].sudo()
+    Stage = env["helpdesk.stage"].sudo()
+    Team = env["helpdesk.team"].sudo()
 
     stage_ids = []
     for xmlid in _REPAIR_STAGE_XMLIDS:
@@ -181,7 +186,7 @@ def attach_repair_stages_to_all_teams(env):
     if not stage_ids:
         _logger.warning(
             "Fix-repair: no repair-pipeline stages found via ir.model.data — "
-            "skipping team attachment. Was data/repair_stages.xml loaded?"
+            "skipping team attachment. Was data/repair_stage_data.xml loaded?"
         )
         return
 
@@ -203,7 +208,8 @@ def attach_repair_stages_to_all_teams(env):
 
     _logger.info(
         "Fix-repair: attached %d repair-pipeline stages to %d team(s).",
-        len(stage_ids), len(team_ids),
+        len(stage_ids),
+        len(team_ids),
     )
 
 
@@ -224,15 +230,15 @@ def enable_product_returns_on_all_teams(env):
 
     Idempotent — only writes when currently False.
     """
-    Team = env['helpdesk.team'].sudo()
-    to_flip = Team.search([('use_product_returns', '=', False)])
+    Team = env["helpdesk.team"].sudo()
+    to_flip = Team.search([("use_product_returns", "=", False)])
     if not to_flip:
         return
-    to_flip.write({'use_product_returns': True})
+    to_flip.write({"use_product_returns": True})
     _logger.info(
-        "Fix-repair: enabled use_product_returns on %d helpdesk.team "
-        "record(s): %s",
-        len(to_flip), to_flip.mapped('name'),
+        "Fix-repair: enabled use_product_returns on %d helpdesk.team record(s): %s",
+        len(to_flip),
+        to_flip.mapped("name"),
     )
 
 
@@ -242,7 +248,7 @@ def seed_default_stock_location_users(env):
     dropdown on helpdesk.ticket has non-empty options out of the box.
 
     Background: the Return Receipt dropdown's domain is
-      [('x_studio_users_stock_location', 'in', user_id)]
+      [('users_stock_location', 'in', user_id)]
     plus Odoo's implicit multi-company filter. On a fresh Fix-repair
     install the m2m is empty → dropdown returns 0 results → users can't
     complete a repair ticket without first manually configuring
@@ -255,7 +261,7 @@ def seed_default_stock_location_users(env):
 
     Idempotent — checks membership before writing.
     """
-    admin_user = env.ref('base.user_admin', raise_if_not_found=False)
+    admin_user = env.ref("base.user_admin", raise_if_not_found=False)
     if not admin_user:
         _logger.info(
             "Fix-repair: base.user_admin not found — skipping "
@@ -267,11 +273,13 @@ def seed_default_stock_location_users(env):
     # allowed companies. On a fresh install that's typically just
     # 'My Company (San Francisco)' (id=1) but the search picks up
     # whatever's actually there.
-    Stock = env['stock.location'].sudo()
-    default_locs = Stock.search([
-        ('usage', '=', 'internal'),
-        ('company_id', '!=', False),
-    ])
+    Stock = env["stock.location"].sudo()
+    default_locs = Stock.search(
+        [
+            ("usage", "=", "internal"),
+            ("company_id", "!=", False),
+        ]
+    )
     if not default_locs:
         _logger.info(
             "Fix-repair: no company-scoped internal stock locations "
@@ -281,15 +289,16 @@ def seed_default_stock_location_users(env):
 
     changed = 0
     for loc in default_locs:
-        if admin_user in loc.x_studio_users_stock_location:
+        if admin_user in loc.users_stock_location:
             continue
-        loc.x_studio_users_stock_location = [(4, admin_user.id)]
+        loc.users_stock_location = [(4, admin_user.id)]
         changed += 1
 
     _logger.info(
         "Fix-repair: linked admin (uid=%d) to %d default internal "
-        "stock.location record(s) via x_studio_users_stock_location.",
-        admin_user.id, changed,
+        "stock.location record(s) via users_stock_location.",
+        admin_user.id,
+        changed,
     )
 
 
@@ -298,7 +307,7 @@ def seed_admin_repair_location_defaults(env):
     internal user that has them unset.
 
     `_repair_studio_auto_create_repair_route` (helpdesk_ticket.py:2958)
-    reads `x_studio_virtual_location` and `x_studio_source_location` on
+    reads `virtual_location` and `source_location` on
     the current user; if either is False it raises UserError and the
     auto-create-route action can't run. On a fresh standalone install
     every user has both fields empty because Fix-repair only declares
@@ -311,46 +320,50 @@ def seed_admin_repair_location_defaults(env):
 
     Idempotent — only writes when the field is currently False.
     """
-    Users = env['res.users'].sudo()
-    Stock = env['stock.location'].sudo()
+    Users = env["res.users"].sudo()
+    Stock = env["stock.location"].sudo()
 
-    internal_users = Users.search([
-        ('share', '=', False),
-        ('active', '=', True),
-    ])
+    internal_users = Users.search(
+        [
+            ("share", "=", False),
+            ("active", "=", True),
+        ]
+    )
     if not internal_users:
         return
 
     location_by_company = {}
     changed_users = 0
     for user in internal_users:
-        needs_virtual = not user.x_studio_virtual_location
-        needs_source = not user.x_studio_source_location
+        needs_virtual = not user.virtual_location
+        needs_source = not user.source_location
         if not (needs_virtual or needs_source):
             continue
         company = user.company_id
         if not company:
             continue
         if company.id not in location_by_company:
-            location_by_company[company.id] = Stock.search([
-                ('usage', '=', 'internal'),
-                ('company_id', '=', company.id),
-            ], limit=1)
+            location_by_company[company.id] = Stock.search(
+                [
+                    ("usage", "=", "internal"),
+                    ("company_id", "=", company.id),
+                ],
+                limit=1,
+            )
         default_loc = location_by_company[company.id]
         if not default_loc:
             continue
         vals = {}
         if needs_virtual:
-            vals['x_studio_virtual_location'] = default_loc.id
+            vals["virtual_location"] = default_loc.id
         if needs_source:
-            vals['x_studio_source_location'] = default_loc.id
+            vals["source_location"] = default_loc.id
         if vals:
             user.write(vals)
             changed_users += 1
 
     _logger.info(
-        "Fix-repair: seeded default repair location fields on %d "
-        "internal user(s).",
+        "Fix-repair: seeded default repair location fields on %d internal user(s).",
         changed_users,
     )
 
@@ -358,11 +371,11 @@ def seed_admin_repair_location_defaults(env):
 def seed_repair_return_receipt_locations(env):
     """v254: flag every warehouse's main stock location
     (`stock.warehouse.lot_stock_id`) as
-    `x_studio_repair_return_location=True`.
+    `repair_return_location=True`.
 
     Clear-DB pattern: only stock.locations carrying this bool are
     considered valid targets for the ticket's
-    `x_studio_return_receipt_location` m2o. The delegate
+    `return_receipt_location` m2o. The delegate
     `_repair_studio_auto_create_repair_route` then searches for an
     outgoing `stock.picking.type` where `default_location_src_id`
     equals the ticket's chosen return-receipt location. The default
@@ -372,7 +385,7 @@ def seed_repair_return_receipt_locations(env):
 
     Idempotent — only writes when the flag is currently False.
     """
-    Warehouse = env['stock.warehouse'].sudo()
+    Warehouse = env["stock.warehouse"].sudo()
     warehouses = Warehouse.search([])
     if not warehouses:
         return
@@ -382,14 +395,13 @@ def seed_repair_return_receipt_locations(env):
         loc = wh.lot_stock_id
         if not loc:
             continue
-        if loc.x_studio_repair_return_location:
+        if loc.repair_return_location:
             continue
-        loc.x_studio_repair_return_location = True
+        loc.repair_return_location = True
         changed += 1
 
     _logger.info(
-        "Fix-repair: flagged %d warehouse Stock location(s) as "
-        "x_studio_repair_return_location.",
+        "Fix-repair: flagged %d warehouse Stock location(s) as repair_return_location.",
         changed,
     )
 
@@ -412,23 +424,26 @@ def enable_project_extras(env):
 
     Idempotent — only writes when the flag/membership is currently off.
     """
-    Users = env['res.users'].sudo()
-    Project = env['project.project'].sudo()
+    Users = env["res.users"].sudo()
+    Project = env["project.project"].sudo()
 
     # Group memberships — pick every non-share active user.
-    internal_users = Users.search([
-        ('share', '=', False), ('active', '=', True),
-    ])
+    internal_users = Users.search(
+        [
+            ("share", "=", False),
+            ("active", "=", True),
+        ]
+    )
     for xmlid in (
-        'project.group_project_task_dependencies',
-        'project.group_project_recurring_tasks',
+        "project.group_project_task_dependencies",
+        "project.group_project_recurring_tasks",
     ):
         grp = env.ref(xmlid, raise_if_not_found=False)
         if not grp:
             continue
         to_add = internal_users - grp.users
         if to_add:
-            grp.write({'users': [(4, u.id) for u in to_add]})
+            grp.write({"users": [(4, u.id) for u in to_add]})
 
     # Per-project flags.
     projects = Project.search([])
@@ -436,9 +451,9 @@ def enable_project_extras(env):
     for proj in projects:
         vals = {}
         if not proj.allow_task_dependencies:
-            vals['allow_task_dependencies'] = True
+            vals["allow_task_dependencies"] = True
         if not proj.rating_active:
-            vals['rating_active'] = True
+            vals["rating_active"] = True
         if vals:
             proj.write(vals)
             changed += 1
@@ -446,7 +461,8 @@ def enable_project_extras(env):
     _logger.info(
         "Fix-repair: enabled project extras on %d project(s); joined "
         "%d internal user(s) to task-dependencies + recurring-tasks groups.",
-        changed, len(internal_users),
+        changed,
+        len(internal_users),
     )
 
 
@@ -469,33 +485,39 @@ def activate_internal_picking_types(env):
     Warehouse scope (warehouse_id set) skips company-scoped-only or
     orphan internal types that shouldn't be resurrected.
     """
-    PickType = env['stock.picking.type'].sudo().with_context(
-        active_test=False,
+    PickType = (
+        env["stock.picking.type"]
+        .sudo()
+        .with_context(
+            active_test=False,
+        )
     )
-    dormant = PickType.search([
-        ('code', '=', 'internal'),
-        ('warehouse_id', '!=', False),
-        ('active', '=', False),
-    ])
+    dormant = PickType.search(
+        [
+            ("code", "=", "internal"),
+            ("warehouse_id", "!=", False),
+            ("active", "=", False),
+        ]
+    )
     if not dormant:
         return
-    dormant.write({'active': True})
+    dormant.write({"active": True})
     _logger.info(
-        "Fix-repair: reactivated %d dormant internal stock.picking.type "
-        "record(s): %s",
-        len(dormant), dormant.mapped('name'),
+        "Fix-repair: reactivated %d dormant internal stock.picking.type record(s): %s",
+        len(dormant),
+        dormant.mapped("name"),
     )
 
 
 _REPAIR_SEQUENCE_CODES = (
     # (code, template_xmlid) — template is the company_id=False
-    # "master" seeded from data/repair_sequences.xml. Per-company
+    # "master" seeded from data/repair_sequence_data.xml. Per-company
     # copies duplicate name / prefix / padding / implementation from
     # the template so the two counter families stay visually
     # consistent even after Studio-era numbering diverges by company
     # (Clear-DB pattern).
-    ('repair.seq', 'Fix-repair.seq_repair_ticket'),
-    ('repair.serial.seq', 'Fix-repair.seq_repair_serial'),
+    ("repair.seq", "Fix-repair.seq_repair_ticket"),
+    ("repair.serial.seq", "Fix-repair.seq_repair_serial"),
 )
 
 
@@ -513,8 +535,8 @@ def seed_repair_sequences_per_company(env):
     Idempotent — skips companies that already have a per-company copy
     for the given code.
     """
-    Company = env['res.company'].sudo()
-    Sequence = env['ir.sequence'].sudo()
+    Company = env["res.company"].sudo()
+    Sequence = env["ir.sequence"].sudo()
 
     companies = Company.search([])
     if not companies:
@@ -526,29 +548,34 @@ def seed_repair_sequences_per_company(env):
             _logger.warning(
                 "Fix-repair: sequence template %s missing — cannot "
                 "seed per-company copies for code %s.",
-                template_xmlid, code,
+                template_xmlid,
+                code,
             )
             continue
 
         for company in companies:
-            existing = Sequence.search([
-                ('code', '=', code),
-                ('company_id', '=', company.id),
-            ], limit=1)
+            existing = Sequence.search(
+                [
+                    ("code", "=", code),
+                    ("company_id", "=", company.id),
+                ],
+                limit=1,
+            )
             if existing:
                 continue
-            template.copy({
-                'name': f"{template.name} ({company.name})",
-                'company_id': company.id,
-                # Fresh counter per company — don't inherit the
-                # template's current number_next (which reflects
-                # global usage during the transition period).
-                'number_next': 1,
-            })
+            template.copy(
+                {
+                    "name": f"{template.name} ({company.name})",
+                    "company_id": company.id,
+                    # Fresh counter per company — don't inherit the
+                    # template's current number_next (which reflects
+                    # global usage during the transition period).
+                    "number_next": 1,
+                }
+            )
 
     _logger.info(
-        "Fix-repair: ensured per-company repair sequences on %d "
-        "company/code pair(s).",
+        "Fix-repair: ensured per-company repair sequences on %d company/code pair(s).",
         len(companies) * len(_REPAIR_SEQUENCE_CODES),
     )
 
@@ -564,22 +591,21 @@ def assign_names_to_stale_new_tickets(env):
     style batching would only bump the sequence once for the whole
     batch).
     """
-    Ticket = env['helpdesk.ticket'].sudo()
-    Sequence = env['ir.sequence'].sudo()
+    Ticket = env["helpdesk.ticket"].sudo()
+    Sequence = env["ir.sequence"].sudo()
 
-    stale = Ticket.search(['|', ('name', '=', 'New'), ('name', '=', False)])
+    stale = Ticket.search(["|", ("name", "=", "New"), ("name", "=", False)])
     if not stale:
         return
 
     renamed = 0
     for ticket in stale:
         # Company-scoped next_by_code — must match the ticket's own
-        # company_id, not env.company, otherwise a multi-company
+        # company_id (next_by_code reads env.company, so with_company,
+        # not a company_id context key), otherwise a multi-company
         # backfill run under the SUPERUSER's context would draw all
         # numbers from the SUPERUSER's active company.
-        seq = Sequence.with_context(
-            company_id=ticket.company_id.id,
-        ).next_by_code('repair.seq')
+        seq = Sequence.with_company(ticket.company_id).next_by_code("repair.seq")
         if not seq:
             _logger.warning(
                 "Fix-repair: repair.seq unresolved for company %s "
@@ -589,7 +615,7 @@ def assign_names_to_stale_new_tickets(env):
                 ticket.id,
             )
             continue
-        ticket.write({'name': seq})
+        ticket.write({"name": seq})
         renamed += 1
 
     _logger.info(
@@ -597,8 +623,6 @@ def assign_names_to_stale_new_tickets(env):
         "to sequence-generated names.",
         renamed,
     )
-
-
 
 
 # --- Field selection seeds (via Odoo _update_selection framework API) ---
@@ -611,9 +635,9 @@ def assign_names_to_stale_new_tickets(env):
 # framework query_insert / query_update — no cr.execute in our code.
 # (model, field, value, label, sequence)
 _FIELD_SELECTIONS = [
-    ('helpdesk.ticket', 'x_studio_tracking', 'serial', 'By Unique Serial Number', 10),
-    ('helpdesk.ticket', 'x_studio_tracking', 'lot', 'By Lots', 1),
-    ('helpdesk.ticket', 'x_studio_tracking', 'none', 'No Tracking', 2),
+    ("helpdesk.ticket", "repair_tracking", "serial", "By Unique Serial Number", 10),
+    ("helpdesk.ticket", "repair_tracking", "lot", "By Lots", 1),
+    ("helpdesk.ticket", "repair_tracking", "none", "No Tracking", 2),
 ]
 
 
@@ -622,30 +646,34 @@ def _seed_field_selections(env, entries):
     _update_selection helper. Groups by (model, field), reads current
     selection, appends missing CDB values, calls _update_selection with
     the merged list — Odoo inserts only the new rows and keeps existing."""
-    Sel = env['ir.model.fields.selection'].sudo()
-    Fld = env['ir.model.fields'].sudo()
+    Sel = env["ir.model.fields.selection"].sudo()
+    Fld = env["ir.model.fields"].sudo()
     grouped = {}
     for model, fname, value, label, seq in entries:
         grouped.setdefault((model, fname), []).append((value, label, seq))
     for (model, fname), values in grouped.items():
         fld = Fld.search(
-            [('model', '=', model), ('name', '=', fname)], limit=1,
+            [("model", "=", model), ("name", "=", fname)],
+            limit=1,
         )
         if not fld:
             _logger.info(
-                "Fix-repair: skip %s.%s (field absent).", model, fname,
+                "Fix-repair: skip %s.%s (field absent).",
+                model,
+                fname,
             )
             continue
         existing_recs = Sel.search(
-            [('field_id', '=', fld.id)], order='sequence',
+            [("field_id", "=", fld.id)],
+            order="sequence",
         )
         existing_pairs = [(r.value, r.name) for r in existing_recs]
         existing_values = {v for v, _ in existing_pairs}
         added = []
-        for v, l, _seq in sorted(values, key=lambda t: t[2]):
+        for v, line, _seq in sorted(values, key=lambda t: t[2]):
             if v in existing_values:
                 continue
-            existing_pairs.append((v, l))
+            existing_pairs.append((v, line))
             existing_values.add(v)
             added.append(v)
         if not added:
@@ -654,12 +682,16 @@ def _seed_field_selections(env, entries):
             with env.cr.savepoint():
                 Sel._update_selection(model, fname, existing_pairs)
                 _logger.info(
-                    "Fix-repair: seeded %s.%s += %s.", model, fname, added,
+                    "Fix-repair: seeded %s.%s += %s.",
+                    model,
+                    fname,
+                    added,
                 )
         except Exception as e:
             _logger.warning(
-                "Fix-repair: seed failed %s.%s (%s).", model, fname, e,
+                "Fix-repair: seed failed %s.%s (%s).", model, fname, e, exc_info=True
             )
+
 
 # upgrade-testing branch: this branch installs functions only onto an existing database.
 # Steps that write or seed business/config data are skipped while SEED_DATA is False.
@@ -672,7 +704,7 @@ def post_init_hook(env):
     load_post_init_view_files(env)
     _seed_field_selections(env, _FIELD_SELECTIONS)
     # v1.0.377: repair numbering sequences per company (always; not environment data).
-    env['res.company']._jin_ensure_repair_sequences()
+    env["res.company"]._jin_ensure_repair_sequences()
     if not SEED_DATA:
         return
     attach_repair_stages_to_all_teams(env)
@@ -686,4 +718,5 @@ def post_init_hook(env):
     assign_names_to_stale_new_tickets(env)
     # v17.0.1.0.366: fill the now-computed sale.order check fields once.
     from .models.studio_computes import recompute_stored_studio_computes
+
     recompute_stored_studio_computes(env)
