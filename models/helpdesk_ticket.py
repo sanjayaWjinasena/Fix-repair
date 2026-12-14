@@ -1,12 +1,14 @@
 import datetime
+import html
 import json
 
 from lxml import etree
+from markupsafe import Markup
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from .res_company import REPAIR_STEPS, repair_stage_field
+from .res_company import REPAIR_STEP_LABELS, REPAIR_STEPS, repair_stage_field
 
 
 class HelpdeskTicket(models.Model):
@@ -479,11 +481,12 @@ class HelpdeskTicket(models.Model):
                 if invoices.valid_confirm_so:
                     valid = True
             if valid:
-                if not rec.estimation_sent_stage_updated:
+                stage = rec.estimation_sent_stage_updated or rec._repair_stage_or_note(
+                    "estimation_sent_to_customer", company
+                )
+                if not rec.estimation_sent_stage_updated and stage:
                     rec["estimation_sent_stage_updated"] = True
-                    rec["stage_id"] = rec._repair_stage(
-                        "estimation_sent_to_customer", company
-                    )
+                    rec["stage_id"] = stage
                     rec["stage_date"] = datetime.datetime.now()
                     rec["created_by_4"] = self._uid
                     rec["created_on_4"] = datetime.datetime.now()
@@ -508,11 +511,15 @@ class HelpdeskTicket(models.Model):
                 if invoices.valid_confirm2_so:
                     valid = True
             if valid:
-                if not rec.estimation_approved_stage_updated:
-                    rec["estimation_approved_stage_updated"] = True
-                    rec["stage_id"] = rec._repair_stage(
+                stage = (
+                    rec.estimation_approved_stage_updated
+                    or rec._repair_stage_or_note(
                         "estimation_approval_received", company
                     )
+                )
+                if not rec.estimation_approved_stage_updated and stage:
+                    rec["estimation_approved_stage_updated"] = True
+                    rec["stage_id"] = stage
                     rec["stage_date"] = datetime.datetime.now()
                     rec["created_by_5"] = self._uid
                     rec["created_on_5"] = datetime.datetime.now()
@@ -541,8 +548,11 @@ class HelpdeskTicket(models.Model):
                         valid = True
             if valid:
                 if not rec.repair_complete_stage_updated:
-                    if not rec.invoice_stage_updated:
-                        rec["stage_id"] = rec._repair_stage("advance_received", company)
+                    stage = rec.invoice_stage_updated or rec._repair_stage_or_note(
+                        "advance_received", company
+                    )
+                    if not rec.invoice_stage_updated and stage:
+                        rec["stage_id"] = stage
                         rec["stage_date"] = datetime.datetime.now()
                         rec["created_by_6"] = self._uid
                         rec["created_on_6"] = datetime.datetime.now()
@@ -571,8 +581,11 @@ class HelpdeskTicket(models.Model):
                 if invoices.valid_delivered_so2:
                     valid2 = True
             if valid2:
-                if not rec.repair_complete_stage_updated:
-                    rec["stage_id"] = rec._repair_stage("repair_completed", company)
+                stage = rec.repair_complete_stage_updated or rec._repair_stage_or_note(
+                    "repair_completed", company
+                )
+                if not rec.repair_complete_stage_updated and stage:
+                    rec["stage_id"] = stage
                     rec["stage_date"] = datetime.datetime.now()
                     rec["created_by_8"] = self._uid
                     rec["created_on_8"] = datetime.datetime.now()
@@ -597,8 +610,12 @@ class HelpdeskTicket(models.Model):
                         rec["sales_price"] = prices
             else:
                 if valid:
-                    if not rec.repair_started_stage_updated:
-                        rec["stage_id"] = rec._repair_stage("repair_started", company)
+                    stage = (
+                        rec.repair_started_stage_updated
+                        or rec._repair_stage_or_note("repair_started", company)
+                    )
+                    if not rec.repair_started_stage_updated and stage:
+                        rec["stage_id"] = stage
                         rec["stage_date"] = datetime.datetime.now()
                         rec["created_by_7"] = self._uid
                         rec["created_on_7"] = datetime.datetime.now()
@@ -652,8 +669,11 @@ class HelpdeskTicket(models.Model):
                             task_status = False
 
             if task_status:
-                if not rec.repair_complete_stage_updated:
-                    rec["stage_id"] = rec._repair_stage("repair_completed", company)
+                stage = rec.repair_complete_stage_updated or rec._repair_stage_or_note(
+                    "repair_completed", company
+                )
+                if not rec.repair_complete_stage_updated and stage:
+                    rec["stage_id"] = stage
                     rec["stage_date"] = datetime.datetime.now()
                     rec["created_by_8"] = self._uid
                     rec["created_on_8"] = datetime.datetime.now()
@@ -1930,6 +1950,49 @@ class HelpdeskTicket(models.Model):
         """
         self.ensure_one()
         return (company or self.company_id)._repair_stage(step)
+
+    def _repair_stage_or_note(self, step, company=None):
+        """Like _repair_stage, for recalculated fields and automations (no user
+        action): when the setting is empty, return an empty recordset instead of
+        raising (a UserError there would stop the ticket from opening or saving) and
+        post the reason once in the ticket's chatter. The caller skips the move."""
+        self.ensure_one()
+        company = company or self.company_id
+        stage = company._repair_stage(step, raise_if_missing=False)
+        if not stage:
+            self._post_missing_repair_stage_note(step, company)
+        return stage
+
+    def _post_missing_repair_stage_note(self, step, company):
+        """One chatter note per ticket and step: the ticket could not move to repair
+        step `step` because `company` has no stage chosen for it."""
+        ticket = self._origin.sudo()
+        if not ticket.id:  # a ticket not saved yet has no chatter
+            return
+        label = REPAIR_STEP_LABELS[step]
+        note = _(
+            "Ticket %(ticket)s could not move to '%(step)s': no helpdesk stage is "
+            "chosen for that step in %(company)s. Choose it in Settings > Fix Repair "
+            "> Repair Stages > %(step)s.",
+            ticket=ticket.display_name,
+            step=label,
+            company=company.name,
+        )
+        # the stored body is sanitized HTML (quotes / '>' may come back escaped or
+        # not): narrow on the plain step label, then compare the unescaped text
+        posted = (
+            self.env["mail.message"]
+            .sudo()
+            .search(
+                [
+                    ("model", "=", ticket._name),
+                    ("res_id", "=", ticket.id),
+                    ("body", "ilike", label),
+                ]
+            )
+        )
+        if not any(note in html.unescape(str(msg.body or "")) for msg in posted):
+            ticket.message_post(body=Markup("<p>%s</p>") % note)
 
     def _jin_pvt_ltd(self):
         """Jinasena (Pvt) Ltd. (company id 1 on Clear-DB)."""

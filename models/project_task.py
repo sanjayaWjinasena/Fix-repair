@@ -550,10 +550,15 @@ class ProjectTask(models.Model):
                 company._repair_stage("new", raise_if_missing=False)
                 | company._repair_stage("received_at_factory", raise_if_missing=False)
             ):
-                if ticket.fsm_task_count > 0:
+                # runs on the task's creation (no user action on the ticket):
+                # a missing Diagnosis stage is noted on the ticket instead of raised
+                stage = ticket.fsm_task_count > 0 and ticket._repair_stage_or_note(
+                    "diagnosis", company
+                )
+                if stage:
                     ticket.write(
                         {
-                            "stage_id": ticket._repair_stage("diagnosis", company).id,
+                            "stage_id": stage.id,
                             "stage_date": now,
                             "created_by_3": self.env.uid,
                             "created_on_3": now,
