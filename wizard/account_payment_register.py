@@ -35,20 +35,20 @@ class AccountPaymentRegister(models.TransientModel):
             if wizard.id in preserved:
                 wizard.amount = preserved[wizard.id]
 
-    # Ticket stages that come BEFORE Advance Received in the repair
-    # workflow. When the first (or any subsequent) invoice payment
-    # posts on a non-RUG-approved repair SO and the linked ticket is
-    # sitting at one of these stages, we advance it. Stages AT or
-    # AFTER Advance Received are no-ops — never regress a ticket that
-    # is already past this milestone.
-    _PRE_ADVANCE_STAGES = frozenset(
+    # Repair steps (res.company REPAIR_STEPS keys) that come BEFORE
+    # Advance Received in the repair workflow. When the first (or any
+    # subsequent) invoice payment posts on a non-RUG-approved repair SO
+    # and the linked ticket is sitting at one of these steps' stages, we
+    # advance it. Steps AT or AFTER Advance Received are no-ops — never
+    # regress a ticket that is already past this milestone.
+    _PRE_ADVANCE_STEPS = frozenset(
         {
-            "New",
-            "Sent to Factory",
-            "Received at Factory",
-            "Diagnosis",
-            "Estimation Sent to Customer",
-            "Estimation Approval Received",
+            "new",
+            "sent_to_factory",
+            "received_at_factory",
+            "diagnosis",
+            "estimation_sent_to_customer",
+            "estimation_approval_received",
         }
     )
 
@@ -99,9 +99,8 @@ class AccountPaymentRegister(models.TransientModel):
                 ticket = task.sudo().helpdesk_ticket_id if task else None
                 if not ticket:
                     continue
-                current_stage = (ticket.sudo().stage_id.name or "").strip()
-                if current_stage in self._PRE_ADVANCE_STAGES:
-                    order._move_ticket_to_stage(order, "Advance Received")
+                if ticket._repair_current_step() in self._PRE_ADVANCE_STEPS:
+                    order._move_ticket_to_stage(order, "advance_received")
         return result
 
     def _validate_repair_advance_threshold(self):

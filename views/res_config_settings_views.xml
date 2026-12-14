@@ -12,6 +12,47 @@
                             <field name="factory_repair_location_id"/>
                         </setting>
                     </block>
+                    <block title="Repair Stages" name="repair_stages" tip="The helpdesk stage the repair flow uses for each step, per company. Each company has its own stages.">
+                        <setting id="repair_stage_new_setting" company_dependent="1">
+                            <field name="repair_stage_new_id" domain="[('accounting_company_id', 'in', [company_id, False])]" options="{'no_create': True}"/>
+                        </setting>
+                        <setting id="repair_stage_sent_to_factory_setting" company_dependent="1">
+                            <field name="repair_stage_sent_to_factory_id" domain="[('accounting_company_id', 'in', [company_id, False])]" options="{'no_create': True}"/>
+                        </setting>
+                        <setting id="repair_stage_received_at_factory_setting" company_dependent="1">
+                            <field name="repair_stage_received_at_factory_id" domain="[('accounting_company_id', 'in', [company_id, False])]" options="{'no_create': True}"/>
+                        </setting>
+                        <setting id="repair_stage_diagnosis_setting" company_dependent="1">
+                            <field name="repair_stage_diagnosis_id" domain="[('accounting_company_id', 'in', [company_id, False])]" options="{'no_create': True}"/>
+                        </setting>
+                        <setting id="repair_stage_estimation_sent_to_customer_setting" company_dependent="1">
+                            <field name="repair_stage_estimation_sent_to_customer_id" domain="[('accounting_company_id', 'in', [company_id, False])]" options="{'no_create': True}"/>
+                        </setting>
+                        <setting id="repair_stage_estimation_approval_received_setting" company_dependent="1">
+                            <field name="repair_stage_estimation_approval_received_id" domain="[('accounting_company_id', 'in', [company_id, False])]" options="{'no_create': True}"/>
+                        </setting>
+                        <setting id="repair_stage_advance_received_setting" company_dependent="1">
+                            <field name="repair_stage_advance_received_id" domain="[('accounting_company_id', 'in', [company_id, False])]" options="{'no_create': True}"/>
+                        </setting>
+                        <setting id="repair_stage_repair_started_setting" company_dependent="1">
+                            <field name="repair_stage_repair_started_id" domain="[('accounting_company_id', 'in', [company_id, False])]" options="{'no_create': True}"/>
+                        </setting>
+                        <setting id="repair_stage_repair_completed_setting" company_dependent="1">
+                            <field name="repair_stage_repair_completed_id" domain="[('accounting_company_id', 'in', [company_id, False])]" options="{'no_create': True}"/>
+                        </setting>
+                        <setting id="repair_stage_sent_to_sales_centre_setting" company_dependent="1">
+                            <field name="repair_stage_sent_to_sales_centre_id" domain="[('accounting_company_id', 'in', [company_id, False])]" options="{'no_create': True}"/>
+                        </setting>
+                        <setting id="repair_stage_received_at_sales_centre_setting" company_dependent="1">
+                            <field name="repair_stage_received_at_sales_centre_id" domain="[('accounting_company_id', 'in', [company_id, False])]" options="{'no_create': True}"/>
+                        </setting>
+                        <setting id="repair_stage_handed_over_to_customer_setting" company_dependent="1">
+                            <field name="repair_stage_handed_over_to_customer_id" domain="[('accounting_company_id', 'in', [company_id, False])]" options="{'no_create': True}"/>
+                        </setting>
+                        <setting id="repair_stage_cancelled_setting" company_dependent="1">
+                            <field name="repair_stage_cancelled_id" domain="[('accounting_company_id', 'in', [company_id, False])]" options="{'no_create': True}"/>
+                        </setting>
+                    </block>
                 </app>
             </xpath>
         </field>

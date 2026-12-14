@@ -663,39 +663,40 @@ class StockPicking(models.Model):
             if not ticket:
                 continue
 
-            current_stage = (ticket.stage_id.name or "").strip()
+            # repair step of the ticket's stage (Repair Stages settings)
+            current_step = ticket._repair_current_step()
 
-            # Stages where Path A should NOT move the ticket.
-            # Early stages: SO confirm auto-completes service moves — must not
+            # Steps where Path A should NOT move the ticket.
+            # Early steps: SO confirm auto-completes service moves — must not
             # pull the ticket forward before the customer approves.
-            # Later stages: repair is done — material pickings fired by Mark as
-            # Done must not pull the ticket backward to 'Repair Started'.
-            _pre_repair_stages = {
-                "New",
-                "Sent to Factory",
-                "Received at Factory",
-                "Diagnosis",
-                "Estimation Sent to Customer",
-                "Repair Completed",
-                "Sent to Sales Centre",
-                "Handed Over to Customer",
+            # Later steps: repair is done — material pickings fired by Mark as
+            # Done must not pull the ticket backward to 'repair_started'.
+            _pre_repair_steps = {
+                "new",
+                "sent_to_factory",
+                "received_at_factory",
+                "diagnosis",
+                "estimation_sent_to_customer",
+                "repair_completed",
+                "sent_to_sales_centre",
+                "handed_over_to_customer",
             }
 
-            if current_stage == "Received at Sales Centre":
+            if current_step == "received_at_sales_centre":
                 self.env["sale.order"]._move_ticket_to_stage(
-                    so, "Handed Over to Customer"
+                    so, "handed_over_to_customer"
                 )
-            elif current_stage in _pre_repair_stages:
+            elif current_step in _pre_repair_steps:
                 pass  # don't advance until advance payment is recorded
             else:
-                self.env["sale.order"]._move_ticket_to_stage(so, "Repair Started")
+                self.env["sale.order"]._move_ticket_to_stage(so, "repair_started")
                 all_pickings = (
                     self.env["stock.picking"].sudo().search([("sale_id", "=", so.id)])
                 )
                 if all_pickings and all(
                     p.state in ("done", "cancel") for p in all_pickings
                 ):
-                    self.env["sale.order"]._move_ticket_to_stage(so, "Repair Completed")
+                    self.env["sale.order"]._move_ticket_to_stage(so, "repair_completed")
 
     def _fix_repair_action_done_path_c_customer_pays(self):
         """── Path C: Customer-pays SO pickings (started-NUW + Reject-RUG) ──── S."""
@@ -719,40 +720,41 @@ class StockPicking(models.Model):
             if not ticket:
                 continue
 
-            current_stage = (ticket.stage_id.name or "").strip()
+            # repair step of the ticket's stage (Repair Stages settings)
+            current_step = ticket._repair_current_step()
 
-            # Stages where a delivery validation must not advance the ticket.
+            # Steps where a delivery validation must not advance the ticket.
             # Everything before Advance Received = customer hasn't paid yet.
             # Everything after Repair Started = don't regress.
-            _pre_repair_stages_nuw = {
-                "New",
-                "Sent to Factory",
-                "Received at Factory",
-                "Diagnosis",
-                "Estimation Sent to Customer",
-                "Estimation Approval Received",
-                "Repair Completed",
-                "Sent to Sales Centre",
-                "Handed Over to Customer",
+            _pre_repair_steps_nuw = {
+                "new",
+                "sent_to_factory",
+                "received_at_factory",
+                "diagnosis",
+                "estimation_sent_to_customer",
+                "estimation_approval_received",
+                "repair_completed",
+                "sent_to_sales_centre",
+                "handed_over_to_customer",
             }
 
-            if current_stage == "Received at Sales Centre":
+            if current_step == "received_at_sales_centre":
                 self.env["sale.order"]._move_ticket_to_stage(
-                    so, "Handed Over to Customer"
+                    so, "handed_over_to_customer"
                 )
-            elif current_stage in _pre_repair_stages_nuw:
+            elif current_step in _pre_repair_steps_nuw:
                 pass
             else:
-                # Stage is 'Advance Received' (or 'Repair Started' for subsequent
+                # Step is 'advance_received' (or 'repair_started' for subsequent
                 # pickings)
-                self.env["sale.order"]._move_ticket_to_stage(so, "Repair Started")
+                self.env["sale.order"]._move_ticket_to_stage(so, "repair_started")
                 all_pickings = (
                     self.env["stock.picking"].sudo().search([("sale_id", "=", so.id)])
                 )
                 if all_pickings and all(
                     p.state in ("done", "cancel") for p in all_pickings
                 ):
-                    self.env["sale.order"]._move_ticket_to_stage(so, "Repair Completed")
+                    self.env["sale.order"]._move_ticket_to_stage(so, "repair_completed")
 
     def _fix_repair_action_done_path_b_return_customer(self):
         """── Path B: Return-to-customer handover pickings ──────────────────────."""
@@ -768,18 +770,12 @@ class StockPicking(models.Model):
         #   • Centre Repair                    → stage = Repair Completed
         #     (Centre Repair skips the factory trip, so the ticket sits at
         #      Repair Completed at the moment of Dispatch)
+        #   (the stages every company set for these two steps in Repair Stages)
+        Company = self.env["res.company"]
         handover_stage_ids = (
-            self.env["helpdesk.stage"]
-            .sudo()
-            .search(
-                [
-                    "|",
-                    ("name", "=", "Received at Sales Centre"),
-                    ("name", "=", "Repair Completed"),
-                ]
-            )
-            .ids
-        )
+            Company._repair_stages_all("received_at_sales_centre")
+            | Company._repair_stages_all("repair_completed")
+        ).ids
 
         if handover_stage_ids:
             handover_pickings = self.filtered(
@@ -820,4 +816,4 @@ class StockPicking(models.Model):
                         )
                     )
                 if ticket:
-                    ticket._move_to_stage("Handed Over to Customer")
+                    ticket._move_to_stage("handed_over_to_customer")
