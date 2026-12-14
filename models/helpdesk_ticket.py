@@ -6,6 +6,8 @@ from lxml import etree
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
+from .res_company import REPAIR_STEPS, repair_stage_field
+
 
 class HelpdeskTicket(models.Model):
     _inherit = "helpdesk.ticket"
@@ -22,17 +24,10 @@ class HelpdeskTicket(models.Model):
     # this ir.default equivalent is our contribution.
     name = fields.Char(default="New")
 
+    # The repair step of the ticket's stage, per the company's Repair Stages settings
+    # (res.company repair_stage_<step>_id); 'other' for any other stage.
     repair_stage_state = fields.Selection(
-        [
-            ("new", "New"),
-            ("sent_to_factory", "Sent to Factory"),
-            ("received_at_factory", "Received at Factory"),
-            ("estimation_sent_to_customer", "Estimation Sent to Customer"),
-            ("repair_completed", "Repair Completed"),
-            ("sent_to_sales_centre", "Sent to Sales Centre"),
-            ("received_at_sales_centre", "Received at Sales Centre"),
-            ("other", "Other"),
-        ],
+        [*REPAIR_STEPS, ("other", "Other")],
         compute="_compute_repair_stage_state",
         store=True,
     )
@@ -487,7 +482,7 @@ class HelpdeskTicket(models.Model):
                 if not rec.estimation_sent_stage_updated:
                     rec["estimation_sent_stage_updated"] = True
                     rec["stage_id"] = rec._repair_stage(
-                        "Estimation Sent to Customer", company
+                        "estimation_sent_to_customer", company
                     )
                     rec["stage_date"] = datetime.datetime.now()
                     rec["created_by_4"] = self._uid
@@ -516,7 +511,7 @@ class HelpdeskTicket(models.Model):
                 if not rec.estimation_approved_stage_updated:
                     rec["estimation_approved_stage_updated"] = True
                     rec["stage_id"] = rec._repair_stage(
-                        "Estimation Approval Received", company
+                        "estimation_approval_received", company
                     )
                     rec["stage_date"] = datetime.datetime.now()
                     rec["created_by_5"] = self._uid
@@ -547,7 +542,7 @@ class HelpdeskTicket(models.Model):
             if valid:
                 if not rec.repair_complete_stage_updated:
                     if not rec.invoice_stage_updated:
-                        rec["stage_id"] = rec._repair_stage("Advance Received", company)
+                        rec["stage_id"] = rec._repair_stage("advance_received", company)
                         rec["stage_date"] = datetime.datetime.now()
                         rec["created_by_6"] = self._uid
                         rec["created_on_6"] = datetime.datetime.now()
@@ -577,7 +572,7 @@ class HelpdeskTicket(models.Model):
                     valid2 = True
             if valid2:
                 if not rec.repair_complete_stage_updated:
-                    rec["stage_id"] = rec._repair_stage("Repair Completed", company)
+                    rec["stage_id"] = rec._repair_stage("repair_completed", company)
                     rec["stage_date"] = datetime.datetime.now()
                     rec["created_by_8"] = self._uid
                     rec["created_on_8"] = datetime.datetime.now()
@@ -603,7 +598,7 @@ class HelpdeskTicket(models.Model):
             else:
                 if valid:
                     if not rec.repair_started_stage_updated:
-                        rec["stage_id"] = rec._repair_stage("Repair Started", company)
+                        rec["stage_id"] = rec._repair_stage("repair_started", company)
                         rec["stage_date"] = datetime.datetime.now()
                         rec["created_by_7"] = self._uid
                         rec["created_on_7"] = datetime.datetime.now()
@@ -658,7 +653,7 @@ class HelpdeskTicket(models.Model):
 
             if task_status:
                 if not rec.repair_complete_stage_updated:
-                    rec["stage_id"] = rec._repair_stage("Repair Completed", company)
+                    rec["stage_id"] = rec._repair_stage("repair_completed", company)
                     rec["stage_date"] = datetime.datetime.now()
                     rec["created_by_8"] = self._uid
                     rec["created_on_8"] = datetime.datetime.now()
@@ -1735,22 +1730,23 @@ class HelpdeskTicket(models.Model):
                 so.state == "cancel" for so in sos
             )
 
-    @api.depends("stage_id")
+    @api.depends(
+        "stage_id",
+        "company_id",
+        *(f"company_id.{repair_stage_field(step)}" for step, _label in REPAIR_STEPS),
+    )
     def _compute_repair_stage_state(self):
-        mapping = {
-            "New": "new",
-            "Sent to Factory": "sent_to_factory",
-            "Received at Factory": "received_at_factory",
-            "Estimation Sent to Customer": "estimation_sent_to_customer",
-            "Repair Completed": "repair_completed",
-            "Sent to Sales Centre": "sent_to_sales_centre",
-            "Received at Sales Centre": "received_at_sales_centre",
-        }
         for ticket in self:
-            # sudo() so users without perm_read on helpdesk.stage can still
-            # read the stage name (the stored value is set here, not exposed raw)
-            name = (ticket.sudo().stage_id.name or "").strip()
-            ticket.repair_stage_state = mapping.get(name, "other")
+            ticket.repair_stage_state = ticket._repair_current_step()
+
+    def _repair_current_step(self):
+        """Repair step (REPAIR_STEPS key) of this ticket's stage, by the Repair
+        Stages settings of the ticket's company (or of any company); 'other' when
+        the stage is none of them."""
+        self.ensure_one()
+        # sudo() so users without perm_read on helpdesk.stage can still compare it
+        ticket = self.sudo()
+        return ticket.company_id._repair_step_of(ticket.stage_id)
 
     @api.depends("picking_ids")
     def _compute_handed_over(self):
@@ -1921,38 +1917,19 @@ class HelpdeskTicket(models.Model):
         if to_deactivate:
             to_deactivate.write({"active": False})
 
-    @api.model
     # ------------------------------------------------------------------
     # Repair tickets vs general tickets
     # ------------------------------------------------------------------
-    def _repair_stage(self, name, company):
-        """The helpdesk stage called `name` for `company` (a helpdesk.stage record).
+    def _repair_stage(self, step, company=None):
+        """The helpdesk.stage `company` (default: the ticket's company) uses for repair
+        step `step` (a REPAIR_STEPS key), from Settings > Fix Repair > Repair Stages.
 
         The Studio actions wrote Clear-DB stage ids (e.g. 9 / 28 for Repair Completed);
-        this resolves the same stage on any database: the ticket team's stage with that
-        name for the company, else any stage with that name for the company or for all
-        companies.
+        every company has its own stage set, so the stage comes from the company's
+        setting. Raises a UserError when the setting is empty.
         """
         self.ensure_one()
-        named = self.team_id.stage_ids.filtered(lambda s: s.name == name)
-        stage = (
-            named.filtered(lambda s: s.accounting_company_id == company)[:1]
-            or named.filtered(lambda s: not s.accounting_company_id)[:1]
-        )
-        if not stage:
-            stage = (
-                self.env["helpdesk.stage"]
-                .sudo()
-                .search(
-                    [
-                        ("name", "=", name),
-                        ("accounting_company_id", "in", [company.id, False]),
-                    ],
-                    order="accounting_company_id",
-                    limit=1,
-                )
-            )
-        return stage
+        return (company or self.company_id)._repair_stage(step)
 
     def _jin_pvt_ltd(self):
         """Jinasena (Pvt) Ltd. (company id 1 on Clear-DB)."""
@@ -2633,7 +2610,7 @@ class HelpdeskTicket(models.Model):
                 "valid_return == True or "
                 "cancelled == True or "
                 "not user_id or "
-                'stage_name != "New" or '
+                "repair_stage_state != 'new' or "
                 "ticket_locked",
             )
             user_id_slots[0].addnext(tt)
@@ -2727,7 +2704,7 @@ class HelpdeskTicket(models.Model):
                     readonly=(
                         "cancelled == True or "
                         "not user_id or "
-                        'stage_name != "New" or '
+                        "repair_stage_state != 'new' or "
                         "ticket_locked"
                     ),
                 )
@@ -2800,8 +2777,8 @@ class HelpdeskTicket(models.Model):
                 readonly=(
                     "cancelled == True or "
                     "not user_id or "
-                    'stage_name == "Handed Over to Customer" or '
-                    'stage_name == "Cancelled" or '
+                    "repair_stage_state == 'handed_over_to_customer' or "
+                    "repair_stage_state == 'cancelled' or "
                     "ticket_locked"
                 ),
             )
@@ -2953,7 +2930,7 @@ class HelpdeskTicket(models.Model):
                     "rug_request_sent == True or "
                     "normal_repair_without_serial_no == True or "
                     "not ticket_type_id or "
-                    'stage_name != "New" or '
+                    "repair_stage_state != 'new' or "
                     "valid_return == True or "
                     "cancelled == True or "
                     "not user_id or "
@@ -3097,69 +3074,40 @@ class HelpdeskTicket(models.Model):
 
     # ── Helpers ──────────────────────────────────────────────────────────────
 
-    def _get_or_create_stage(self, name, sequence):
-        """Find the stage by name scoped to this ticket's team and company."""
-        self.ensure_one()
-        stage = (
-            self.env["helpdesk.stage"]
-            .sudo()
-            .search(
-                [
-                    ("name", "=", name),
-                    ("team_ids", "in", self.team_id.ids),
-                    "|",
-                    ("accounting_company_id", "=", self.company_id.id),
-                    ("accounting_company_id", "=", False),
-                ],
-                limit=1,
-            )
-        )
-        if not stage:
-            stage = (
-                self.env["helpdesk.stage"]
-                .sudo()
-                .create({"name": name, "sequence": sequence})
-            )
-        return stage
+    def _move_to_stage(self, step):
+        """Move each ticket to its company's stage for repair step `step` (a
+        REPAIR_STEPS key), when that stage is one of the ticket's team stages.
 
-    def _move_to_stage(self, stage_name):
-        """Move each ticket to the named stage, scoped to the ticket's company and team.
+        Raises a UserError when the company has no stage set for the step and the
+        ticket belongs to a Repair Team (other teams are left where they are).
 
         Repair Completed is treated as a one-way milestone: if a ticket has
         ever been at that stage before (per mail.tracking.value history),
         this method silently no-ops for that ticket when the target is
-        'Repair Completed'. Prevents downstream stages
+        'repair_completed'. Prevents downstream stages
         (Sent to Sales Centre / Received at Sales Centre / Handed Over)
         from being clobbered back to Repair Completed by stray automation
         chains.
         """
         for ticket in self:
-            if stage_name == "Repair Completed" and ticket._has_been_at_stage(
-                "Repair Completed"
-            ):
+            if step == "repair_completed" and ticket._has_been_at_stage(step):
                 continue
-            stage = (
-                self.env["helpdesk.stage"]
-                .sudo()
-                .search(
-                    [
-                        ("name", "=", stage_name),
-                        ("team_ids", "in", ticket.team_id.ids),
-                        "|",
-                        ("accounting_company_id", "=", ticket.company_id.id),
-                        ("accounting_company_id", "=", False),
-                    ],
-                    limit=1,
-                )
+            team = ticket.sudo().team_id
+            stage = ticket.company_id._repair_stage(
+                step, raise_if_missing=bool(team.repair_team)
             )
-            if stage:
+            if stage and stage in team.stage_ids:
                 ticket.sudo().write({"stage_id": stage.id})
 
-    def _has_been_at_stage(self, stage_name):
-        """True iff this ticket has ever been at stage_name, based on
-        mail.tracking.value history. Counts the historical milestone
-        even if the ticket has since moved on."""
+    def _has_been_at_stage(self, step):
+        """True iff this ticket has ever been at a stage used for repair step `step`
+        (by its company or any other company), based on mail.tracking.value
+        history. Counts the historical milestone even if the ticket has since
+        moved on."""
         self.ensure_one()
+        stages = self.env["res.company"]._repair_stages_all(step)
+        if not stages:
+            return False
         return bool(
             self.env["mail.tracking.value"]
             .sudo()
@@ -3169,7 +3117,7 @@ class HelpdeskTicket(models.Model):
                     ("mail_message_id.res_id", "=", self.id),
                     ("field_id.model", "=", "helpdesk.ticket"),
                     ("field_id.name", "=", "stage_id"),
-                    ("new_value_char", "=", stage_name),
+                    ("new_value_integer", "in", stages.ids),
                 ]
             )
         )
@@ -3197,9 +3145,10 @@ class HelpdeskTicket(models.Model):
             if (
                 new_stage
                 and new_stage.exists()
-                and new_stage.name == "Repair Completed"
+                and new_stage
+                in self.env["res.company"]._repair_stages_all("repair_completed")
             ):
-                skip = self.filtered(lambda t: t._has_been_at_stage("Repair Completed"))
+                skip = self.filtered(lambda t: t._has_been_at_stage("repair_completed"))
                 if skip:
                     vals_no_stage = {k: v for k, v in vals.items() if k != "stage_id"}
                     allow = self - skip
@@ -3223,7 +3172,7 @@ class HelpdeskTicket(models.Model):
     def action_send_to_factory(self):
         for ticket in self:
             ticket._create_send_to_factory_picking()
-        stage = self._get_or_create_stage("Sent to Factory", 20)
+        stage = self._repair_stage("sent_to_factory")
         self.write(
             {
                 "stage_id": stage.id,
@@ -3235,7 +3184,7 @@ class HelpdeskTicket(models.Model):
     def action_received_at_factory(self):
         for ticket in self:
             ticket._create_received_at_factory_picking()
-        stage = self._get_or_create_stage("Received at Factory", 30)
+        stage = self._repair_stage("received_at_factory")
         self.write(
             {
                 "stage_id": stage.id,
@@ -3560,7 +3509,7 @@ class HelpdeskTicket(models.Model):
     def action_send_to_sales_centre(self):
         for ticket in self:
             ticket._create_send_to_sales_centre_picking()
-        stage = self._get_or_create_stage("Sent to Sales Centre", 100)
+        stage = self._repair_stage("sent_to_sales_centre")
         self.write(
             {
                 "stage_id": stage.id,
@@ -3572,7 +3521,7 @@ class HelpdeskTicket(models.Model):
     def action_received_at_sales_centre(self):
         for ticket in self:
             ticket._create_received_at_sales_centre_picking()
-        stage = self._get_or_create_stage("Received at Sales Centre", 110)
+        stage = self._repair_stage("received_at_sales_centre")
         Picking = self.env["stock.picking"].sudo()
         for ticket in self:
             # The picking the "Return to Customer" popup (action 195 at this
@@ -3778,7 +3727,7 @@ class HelpdeskTicket(models.Model):
                     "stage_date": now,
                     "created_by_1": self.env.uid,
                     "created_on_1": now,
-                    "stage_id": record._repair_stage("Sent to Factory", company).id,
+                    "stage_id": record._repair_stage("sent_to_factory", company).id,
                 }
             )
 
@@ -3800,7 +3749,7 @@ class HelpdeskTicket(models.Model):
                     "stage_date": now,
                     "created_by_2": self.env.uid,
                     "created_on_2": now,
-                    "stage_id": record._repair_stage("Received at Factory", company).id,
+                    "stage_id": record._repair_stage("received_at_factory", company).id,
                 }
             )
 
@@ -3823,7 +3772,7 @@ class HelpdeskTicket(models.Model):
                     "created_by_9": self.env.uid,
                     "created_on_9": now,
                     "stage_id": record._repair_stage(
-                        "Sent to Sales Centre", company
+                        "sent_to_sales_centre", company
                     ).id,
                 }
             )
@@ -3847,7 +3796,7 @@ class HelpdeskTicket(models.Model):
                     "created_by_10": self.env.uid,
                     "created_on_10": now,
                     "stage_id": record._repair_stage(
-                        "Received at Sales Centre", company
+                        "received_at_sales_centre", company
                     ).id,
                 }
             )
@@ -3866,7 +3815,7 @@ class HelpdeskTicket(models.Model):
             record.write(
                 {
                     "cancelled_stage_id": record.stage_id.id,
-                    "stage_id": record._repair_stage("Cancelled", company).id,
+                    "stage_id": record._repair_stage("cancelled", company).id,
                     "cancelled": True,
                     "reopened": False,
                     "cancelled_by": self.env.uid,
@@ -4032,7 +3981,7 @@ class HelpdeskTicket(models.Model):
         """Shared helper for the five 'send letter at stage=13' actions."""
         for record in self:
             if record.stage_id != record._repair_stage(
-                "Handed Over to Customer", record._jin_pvt_ltd()
+                "handed_over_to_customer", record._jin_pvt_ltd() or None
             ):
                 raise UserError(
                     _(
@@ -4207,7 +4156,7 @@ class HelpdeskTicket(models.Model):
             record.write(
                 {
                     "repair_complete_stage_updated": True,
-                    "stage_id": record._repair_stage("Repair Completed", company).id,
+                    "stage_id": record._repair_stage("repair_completed", company).id,
                     "stage_date": now,
                     "created_by_8": self.env.uid,
                     "created_on_8": now,

@@ -545,15 +545,15 @@ class ProjectTask(models.Model):
                 continue
             now = datetime.datetime.now()
             # Clear-DB stages 1 / 6 (company 1) and 20 / 25 (company 2): New or Received
-            # at Factory -> Diagnosis of the same company
+            # at Factory -> Diagnosis of the same company (Repair Stages settings)
             if ticket.stage_id in (
-                ticket._repair_stage("New", company)
-                | ticket._repair_stage("Received at Factory", company)
+                company._repair_stage("new", raise_if_missing=False)
+                | company._repair_stage("received_at_factory", raise_if_missing=False)
             ):
                 if ticket.fsm_task_count > 0:
                     ticket.write(
                         {
-                            "stage_id": ticket._repair_stage("Diagnosis", company).id,
+                            "stage_id": ticket._repair_stage("diagnosis", company).id,
                             "stage_date": now,
                             "created_by_3": self.env.uid,
                             "created_on_3": now,
@@ -596,7 +596,7 @@ class ProjectTask(models.Model):
                     {
                         "repair_complete_stage_updated": True,
                         "stage_id": ticket._repair_stage(
-                            "Repair Completed", company
+                            "repair_completed", company
                         ).id,
                         "stage_date": now,
                         "created_by_8": self.env.uid,
@@ -657,7 +657,7 @@ class ProjectTask(models.Model):
             ticket = task.helpdesk_ticket_id
             if ticket and task.fsm_done:
                 ticket._create_mark_as_done_picking()
-                ticket._move_to_stage("Repair Completed")
+                ticket._move_to_stage("repair_completed")
         return res
 
     @api.model
