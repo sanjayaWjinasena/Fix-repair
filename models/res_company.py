@@ -106,8 +106,9 @@ class ResCompany(models.Model):
         if not stage and raise_if_missing:
             raise UserError(
                 _(
-                    "Set the repair stage '%(step)s' for %(company)s in Settings > "
-                    "Fix Repair > Repair Stages.",
+                    "The repair ticket cannot move to '%(step)s': no helpdesk stage is "
+                    "chosen for that step in %(company)s. Choose it in Settings > Fix "
+                    "Repair > Repair Stages > %(step)s, then try again.",
                     step=REPAIR_STEP_LABELS[step],
                     company=self.name,
                 )
