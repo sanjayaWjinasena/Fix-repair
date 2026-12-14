@@ -258,7 +258,7 @@ class SaleOrder(models.Model):
             )
             ticket = task.helpdesk_ticket_id if task else None
             if ticket:
-                ticket._move_to_stage("Diagnosis")
+                ticket._move_to_stage("diagnosis")
 
     # Marker embedded in every Studio server action we've rewritten with
     # idempotence guards. Presence of the marker in `code` means the
@@ -1603,7 +1603,7 @@ class SaleOrder(models.Model):
         # Move linked helpdesk ticket from Diagnosis → Estimation Sent to Customer
         # when the Send by Email button is clicked (mirrors the RUG flow where
         # clicking Request RUG Approval triggers the same transition).
-        self._move_ticket_to_stage(self, "Estimation Sent to Customer")
+        self._move_ticket_to_stage(self, "estimation_sent_to_customer")
 
         # Build the full portal URL (get_portal_url returns a relative path)
         base_url = self.env["ir.config_parameter"].sudo().get_param("web.base.url", "")
@@ -1673,7 +1673,7 @@ class SaleOrder(models.Model):
             # but if the salesperson Confirms first and rejects later, this
             # explicit move keeps the stage consistent.
             if order.repair_customer_pays or order.rug_rejected:
-                self._move_ticket_to_stage(order, "Estimation Approval Received")
+                self._move_ticket_to_stage(order, "estimation_approval_received")
         return result
 
     def action_repair_create_invoice(self):
@@ -1876,10 +1876,11 @@ class SaleOrder(models.Model):
             }
         )
 
-    def _move_ticket_to_stage(self, order, stage_name):
-        """Find the linked helpdesk ticket and move it to the named stage.
+    def _move_ticket_to_stage(self, order, step):
+        """Find the linked helpdesk ticket and move it to its company's stage for
+        repair step `step` (a REPAIR_STEPS key, see helpdesk.ticket._move_to_stage).
 
-        Mirrors the guard in helpdesk.ticket._move_to_stage:
+        Same guard as helpdesk.ticket._move_to_stage:
         Repair Completed is a one-way milestone — never regress to it once
         the ticket has been there at any point in its history.
         """
@@ -1890,26 +1891,7 @@ class SaleOrder(models.Model):
         ticket = task.sudo().helpdesk_ticket_id if task else False
         if not ticket:
             return
-        if stage_name == "Repair Completed" and ticket._has_been_at_stage(
-            "Repair Completed"
-        ):
-            return
-        stage = (
-            self.env["helpdesk.stage"]
-            .sudo()
-            .search(
-                [
-                    ("name", "=", stage_name),
-                    ("team_ids", "in", ticket.team_id.ids),
-                    "|",
-                    ("accounting_company_id", "=", ticket.company_id.id),
-                    ("accounting_company_id", "=", False),
-                ],
-                limit=1,
-            )
-        )
-        if stage:
-            ticket.sudo().write({"stage_id": stage.id})
+        ticket._move_to_stage(step)
 
     def write(self, vals):
         vals = self._fix_repair_write_when_partner_changes_draft(vals)
@@ -1936,12 +1918,12 @@ class SaleOrder(models.Model):
         # RUG request sent → Estimation Sent to Customer
         if vals.get("rug_request_sent"):
             for order in self:
-                self._move_ticket_to_stage(order, "Estimation Sent to Customer")
+                self._move_ticket_to_stage(order, "estimation_sent_to_customer")
 
         # RUG approved or rejected → Estimation Approval Received
         if vals.get("rug_approved") or vals.get("rug_rejected"):
             for order in self:
-                self._move_ticket_to_stage(order, "Estimation Approval Received")
+                self._move_ticket_to_stage(order, "estimation_approval_received")
 
     def _fix_repair_write_rug_approved_reprice_all(self, vals):
         """RUG approved → reprice all lines to product cost price."""

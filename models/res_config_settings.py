@@ -4,6 +4,51 @@ from odoo import api, fields, models
 class ResConfigSettings(models.TransientModel):
     _inherit = "res.config.settings"
 
+    # Repair stages of the active company (res.company repair_stage_<step>_id)
+    repair_stage_new_id = fields.Many2one(
+        related="company_id.repair_stage_new_id", readonly=False
+    )
+    repair_stage_sent_to_factory_id = fields.Many2one(
+        related="company_id.repair_stage_sent_to_factory_id", readonly=False
+    )
+    repair_stage_received_at_factory_id = fields.Many2one(
+        related="company_id.repair_stage_received_at_factory_id", readonly=False
+    )
+    repair_stage_diagnosis_id = fields.Many2one(
+        related="company_id.repair_stage_diagnosis_id", readonly=False
+    )
+    repair_stage_estimation_sent_to_customer_id = fields.Many2one(
+        related="company_id.repair_stage_estimation_sent_to_customer_id",
+        readonly=False,
+    )
+    repair_stage_estimation_approval_received_id = fields.Many2one(
+        related="company_id.repair_stage_estimation_approval_received_id",
+        readonly=False,
+    )
+    repair_stage_advance_received_id = fields.Many2one(
+        related="company_id.repair_stage_advance_received_id", readonly=False
+    )
+    repair_stage_repair_started_id = fields.Many2one(
+        related="company_id.repair_stage_repair_started_id", readonly=False
+    )
+    repair_stage_repair_completed_id = fields.Many2one(
+        related="company_id.repair_stage_repair_completed_id", readonly=False
+    )
+    repair_stage_sent_to_sales_centre_id = fields.Many2one(
+        related="company_id.repair_stage_sent_to_sales_centre_id", readonly=False
+    )
+    repair_stage_received_at_sales_centre_id = fields.Many2one(
+        related="company_id.repair_stage_received_at_sales_centre_id",
+        readonly=False,
+    )
+    repair_stage_handed_over_to_customer_id = fields.Many2one(
+        related="company_id.repair_stage_handed_over_to_customer_id",
+        readonly=False,
+    )
+    repair_stage_cancelled_id = fields.Many2one(
+        related="company_id.repair_stage_cancelled_id", readonly=False
+    )
+
     # Non-stored Many2one backed by ir.config_parameter (per-company key).
     # Persistence is driven by get_values / set_values overrides — Save
     # button calls set_values, which writes the current value to
