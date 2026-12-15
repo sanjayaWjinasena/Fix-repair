@@ -649,6 +649,28 @@ class ProjectTask(models.Model):
         industry_fsm_stock."""
         FsmSaleTask._fsm_create_sale_order(self)
 
+    def _repair_check_resupply_received(self):
+        """Raise a clear message when a repair task's parts are still on the way
+        from the resupply warehouse."""
+        for task in self:
+            order = task.sale_order_id
+            if not task.helpdesk_ticket_id or not order:
+                continue
+            moves = order.sudo().order_line.move_ids.filtered(
+                lambda m: m.state not in ("done", "cancel")
+            )
+            pending = moves._repair_resupply_pending()
+            if pending:
+                raise UserError(
+                    _(
+                        "Spare parts for %(ticket)s are still on the way from the "
+                        "resupply warehouse: %(transfers)s. Validate those transfers "
+                        "first, then Mark as Done.",
+                        ticket=task.helpdesk_ticket_id.display_name,
+                        transfers=", ".join(pending.mapped("name")),
+                    )
+                )
+
     def action_fsm_validate(self, stop_running_timers=False):
         """After Mark as Done:
           - create a state='done' picking reversing the Plan-Intervention
@@ -656,7 +678,11 @@ class ProjectTask(models.Model):
           - advance the linked helpdesk ticket to 'Repair Completed'.
         Non-repair FSM tasks have no helpdesk_ticket_id and so are
         unaffected.
+        Mark as Done validates the parts delivery, so it stops while the parts'
+        resupply transfers (see models/stock_rule.py) are not done yet: the
+        delivery would otherwise take whatever free stock the repair warehouse has.
         """
+        self._repair_check_resupply_received()
         res = super().action_fsm_validate(stop_running_timers=stop_running_timers)
         for task in self:
             ticket = task.helpdesk_ticket_id
