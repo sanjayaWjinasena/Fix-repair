@@ -50,7 +50,9 @@ class TestHelpdeskTicketActions(TransactionCase):
     def test_send_to_sales_centre_hidden_after_sales_centre(self):
         """Send to Sales Centre shows after Repair Completed only, not again at
         Handed Over to Customer, Cancelled or the other later steps."""
-        arch = etree.fromstring(self.env["helpdesk.ticket"].get_view(view_type="form")["arch"])
+        arch = etree.fromstring(
+            self.env["helpdesk.ticket"].get_view(view_type="form")["arch"]
+        )
         buttons = arch.xpath("//button[@name='action_send_to_sales_centre']")
         self.assertTrue(buttons)
         invisible = buttons[0].get("invisible")

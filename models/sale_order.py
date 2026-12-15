@@ -52,12 +52,28 @@ class SaleOrder(models.Model):
         compute="_compute_customer_signed",
     )
 
+    def _repair_ticket(self):
+        """The repair ticket of this order, through its field service task."""
+        self.ensure_one()
+        task = self.sudo().task_id or self.env["project.task"].sudo().search(
+            [("sale_order_id", "=", self.id)], limit=1
+        )
+        return task.helpdesk_ticket_id if task else self.env["helpdesk.ticket"]
+
+    def _repair_resupply_routes(self):
+        """Resupply routes of this repair order's warehouse (the routes Odoo makes
+        for Inventory > Warehouse > Resupply From); empty for an order that is not
+        a repair or whose warehouse is not resupplied (e.g. Centre Repair
+        branches), which keep taking from their own stock."""
+        self.ensure_one()
+        Route = self.env["stock.route"].sudo()
+        if not self.warehouse_id or not self._repair_ticket():
+            return Route
+        return Route.search([("supplied_wh_id", "=", self.warehouse_id.id)])
+
     def _compute_ticket_repair_stage_state(self):
         for order in self:
-            task = order.sudo().task_id or self.env["project.task"].sudo().search(
-                [("sale_order_id", "=", order.id)], limit=1
-            )
-            ticket = task.helpdesk_ticket_id if task else None
+            ticket = order._repair_ticket()
             order.ticket_repair_stage_state = (
                 (ticket.repair_stage_state or "") if ticket else ""
             )
