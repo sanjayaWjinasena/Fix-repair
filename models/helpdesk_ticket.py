@@ -2361,15 +2361,19 @@ class HelpdeskTicket(models.Model):
         # Factory Repair surface the button there too (once Mark as
         # Done is hit); the normal-flow at Estimation Sent to Customer
         # stays hidden because is_so_cancelled is False.
+        # The steps are listed where the button may show (not where it hides), so
+        # every later step (Received at Sales Centre, Handed Over to Customer,
+        # Cancelled, ...) keeps it hidden. Steps are the Repair Stages settings keys,
+        # so no stage name or id is used here.
         for btn in arch.xpath("//button[@name='action_send_to_sales_centre']"):
             btn.set(
                 "invisible",
                 "not task_done or "
                 "job_location == 'Centre Repair' or "
-                "repair_stage_state in ('sent_to_sales_centre', "
-                "'received_at_sales_centre', 'other') or "
+                "not (repair_stage_state in ('new', 'sent_to_factory', "
+                "'received_at_factory', 'repair_completed') or "
                 "(repair_stage_state == 'estimation_sent_to_customer' "
-                " and not is_so_cancelled)",
+                "and is_so_cancelled))",
             )
 
         # Received at Sales Centre: hide for Centre Repair jobs.

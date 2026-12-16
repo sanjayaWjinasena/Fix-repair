@@ -1,7 +1,10 @@
 """Tests for the repair helpdesk-ticket actions fixed in the refactor."""
 
+from lxml import etree
+
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, new_test_user, tagged
+from odoo.tools.safe_eval import safe_eval
 
 
 @tagged("post_install", "-at_install")
@@ -43,3 +46,40 @@ class TestHelpdeskTicketActions(TransactionCase):
         self.ticket.product_id = False
         with self.assertRaises(UserError):
             self.ticket.action_create_repair_serial()
+
+    def test_send_to_sales_centre_hidden_after_sales_centre(self):
+        """Send to Sales Centre shows after Repair Completed only, not again at
+        Handed Over to Customer, Cancelled or the other later steps."""
+        arch = etree.fromstring(
+            self.env["helpdesk.ticket"].get_view(view_type="form")["arch"]
+        )
+        buttons = arch.xpath("//button[@name='action_send_to_sales_centre']")
+        self.assertTrue(buttons)
+        invisible = buttons[0].get("invisible")
+
+        def hidden(step, so_cancelled=False):
+            return safe_eval(
+                invisible,
+                {
+                    "task_done": True,
+                    "job_location": "Factory Repair",
+                    "repair_stage_state": step,
+                    "is_so_cancelled": so_cancelled,
+                },
+            )
+
+        self.assertFalse(hidden("repair_completed"))
+        self.assertFalse(hidden("estimation_sent_to_customer", so_cancelled=True))
+        self.assertTrue(hidden("estimation_sent_to_customer"))
+        for step in (
+            "sent_to_sales_centre",
+            "received_at_sales_centre",
+            "handed_over_to_customer",
+            "cancelled",
+            "diagnosis",
+            "estimation_approval_received",
+            "advance_received",
+            "repair_started",
+            "other",
+        ):
+            self.assertTrue(hidden(step), step)

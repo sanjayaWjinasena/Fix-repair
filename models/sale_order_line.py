@@ -66,6 +66,21 @@ class SaleOrderLine(models.Model):
                 }
             )
 
+    def _prepare_procurement_values(self, group_id=False):
+        """Repair sales orders on a warehouse with resupply routes get their parts
+        from the resupply warehouse: the routes go with the procurement and the
+        first move is made to order (stock.rule._get_stock_move_values), so each
+        line has its own linked resupply transfers and the warehouse's own free
+        stock is not used."""
+        values = super()._prepare_procurement_values(group_id=group_id)
+        routes = self.order_id._repair_resupply_routes()
+        if routes:
+            values["route_ids"] = (
+                values.get("route_ids") or self.env["stock.route"]
+            ) | routes
+            values["repair_resupply"] = True
+        return values
+
     @api.model_create_multi
     def create(self, vals_list):
         lines = super().create(vals_list)
