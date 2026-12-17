@@ -8,11 +8,11 @@
     <field name="arch" type="xml">
       <xpath expr="//group[@name='studio_group_L0Ae5_left']" position="inside">
         <field name="vat_registration_status"/>
-        <field name="vat_registration_number"/>
+        <field name="vat_registration_number" required="vat_registration_status == 'VAT Registered'"/>
         <field name="vat_exempted_number"/>
       </xpath>
       <xpath expr="//group[@name='studio_group_L0Ae5_right']" position="inside">
-        <field name="svat_registration_status"/>
+        <!-- SVAT Registration Status removed from the form (bug sheet Sales row 19); the field stays -->
         <field name="svat_registration_number"/>
       </xpath>
       <xpath expr="//group[@name='studio_group_SuozI_right']" position="inside">
