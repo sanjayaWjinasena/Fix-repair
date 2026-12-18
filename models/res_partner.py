@@ -15,7 +15,8 @@ Porting those would require also declaring customer_group /
 vendor_group as Python models — separate scope.
 """
 
-from odoo import fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 
 
 class ResPartner(models.Model):
@@ -75,3 +76,20 @@ class ResPartner(models.Model):
         ],
         string="SVAT Registration Status",
     )
+
+    @api.constrains("vat_registration_status", "vat_registration_number")
+    def _check_vat_registration_number(self):
+        """Bug sheet Sales row 18: a VAT-registered customer needs its VAT
+        Registration Number (only checked when the status or number changes)."""
+        for partner in self:
+            if (
+                partner.vat_registration_status == "VAT Registered"
+                and not (partner.vat_registration_number or "").strip()
+            ):
+                raise ValidationError(
+                    _(
+                        "%(partner)s is VAT registered: "
+                        "enter its VAT Registration Number.",
+                        partner=partner.display_name,
+                    )
+                )

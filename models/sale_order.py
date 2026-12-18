@@ -128,6 +128,21 @@ class SaleOrder(models.Model):
     repair_stock_ok = fields.Boolean(
         compute="_compute_repair_stock_ok",
     )
+    # The one stock warning of a repair quotation (bug sheet Repairs row 7: two
+    # buttons showed the same shortage). True when the repair source is short
+    # (repair_stock_ok) or BugFix-Sales' transfer check is short
+    # (transfer_inventory_ok, i.e. "Insufficient Transfer Inventory Details",
+    # unless Clear Free Items). Drives the red "Not Enough Stock" button.
+    repair_stock_short = fields.Boolean(
+        compute="_compute_repair_stock_short",
+    )
+
+    @api.depends("repair_stock_ok", "transfer_inventory_ok", "clear_free_items")
+    def _compute_repair_stock_short(self):
+        for order in self:
+            order.repair_stock_short = not order.repair_stock_ok or (
+                order.transfer_inventory_ok and not order.clear_free_items
+            )
 
     # True when this repair is not covered by warranty (customer pays from
     # the start). Replaces the deprecated `quotation_type ==
@@ -225,21 +240,22 @@ class SaleOrder(models.Model):
 
     def action_show_stock_shortage(self):
         """Warning button callback: raise a UserError listing each
-        insufficient line and its shortfall against the resupply pool.
+        insufficient line - its shortfall against the repair source (resupply
+        pool) and the items short for transfer (BugFix-Sales' check).
         Invoked when the salesperson clicks the red 'Not Enough Stock'
-        button that appears in draft / sent state when repair_stock_ok
-        is False."""
+        button that appears in draft / sent state when repair_stock_short
+        is True."""
         self.ensure_one()
         locations = self._get_repair_stock_source_locations()
-        if not locations:
-            return
         source_names = ", ".join(locations.mapped("display_name"))
         details = []
-        for line in self.order_line.filtered(
+        lines = self.order_line.filtered(
             lambda rec_line: (
                 rec_line.product_id.type == "product" and not rec_line.display_type
             )
-        ):
+        )
+        # without a repair source there is nothing to sum (every line would look short)
+        for line in lines if locations else lines.browse():
             need = line.product_uom_qty or 0
             if need <= 0:
                 continue
@@ -253,15 +269,73 @@ class SaleOrder(models.Model):
                     f"need {need:g}, available {total:g}, "
                     f"short by {need - total:g}"
                 )
-        if not details:
-            return
-        raise UserError(
-            _(
-                "Not enough stock at %(sources)s:\n\n%(details)s",
-                sources=source_names,
-                details="\n".join(details),
+        message = []
+        if details:
+            message.append(_("Not enough stock at %(sources)s:", sources=source_names))
+            message += details
+        transfer = [] if self.clear_free_items else self._transfer_shortages()
+        if transfer:
+            if message:
+                message.append("")
+            message.append(
+                _("Not available for transfer (no stock holds the full quantity):")
             )
-        )
+            message += [
+                f"  • {name}: need {qty:g} at {location}"
+                for name, location, qty in transfer
+            ]
+        if not message:
+            return
+        raise UserError("\n".join(message))
+
+    def _transfer_shortages(self):
+        """Items short under BugFix-Sales' transfer check
+        (_compute_transfer_inventory_ok, the "Insufficient Transfer Inventory
+        Details" button): for a repair quotation, the ordered quantity of an item
+        is not held by one quant in a supplying warehouse whose resupply route
+        feeds this warehouse or, without resupply warehouses, in this warehouse's
+        stock. Returns [(item, location, quantity)]."""
+        self.ensure_one()
+        warehouse = self.warehouse_id
+        if self.quotation_type != "Repair" or not warehouse:
+            return []
+        quants = self.env["stock.quant"].sudo()
+
+        def held(template, location, qty):
+            return bool(
+                quants.search_count(
+                    [
+                        ("product_tmpl_id", "=", template.id),
+                        ("location_id", "=", location.id),
+                        ("quantity", ">=", qty),
+                    ],
+                    limit=1,
+                )
+            )
+
+        ordered = {}
+        for line in self.order_line.filtered("product_template_id"):
+            tmpl = line.product_template_id
+            ordered[tmpl] = ordered.get(tmpl, 0.0) + line.product_uom_qty
+        short = []
+        for tmpl, qty in ordered.items():
+            if warehouse.resupply_wh_ids:
+                for supplier in warehouse.resupply_wh_ids:
+                    feeds = tmpl.route_ids.filtered(
+                        lambda route, s=supplier: (
+                            route.supplier_wh_id == s
+                            and route.supplied_wh_id == warehouse
+                        )
+                    )
+                    if feeds and not held(tmpl, supplier.lot_stock_id, qty):
+                        short.append(
+                            (tmpl.display_name, supplier.lot_stock_id.display_name, qty)
+                        )
+            elif not held(tmpl, warehouse.lot_stock_id, qty):
+                short.append(
+                    (tmpl.display_name, warehouse.lot_stock_id.display_name, qty)
+                )
+        return short
 
     def action_re_estimate(self):
         """Reset this SO for re-estimation and move the linked helpdesk
@@ -1449,6 +1523,11 @@ class SaleOrder(models.Model):
         # Stock shortage warning: red button that appears in draft/sent
         # when any storable line on the SO can't be covered by free_qty
         # at the repair source (Factory Repair Location for Factory
+        # One button for both stock checks (bug sheet Repairs row 7): it also
+        # shows for BugFix-Sales' transfer shortage (repair_stock_short), and
+        # that module's "Insufficient Transfer Inventory Details" button is
+        # hidden on Repair quotations (found by its label: its name is the
+        # action's database id, which differs per database).
         # tickets, branch stock for Centre tickets). Clicking opens a
         # UserError modal listing exactly what's short. The three
         # forward-progress buttons (Send by Email, Request RUG,
@@ -1459,9 +1538,16 @@ class SaleOrder(models.Model):
             warn = etree.Element("button")
             warn.set("name", "action_show_stock_shortage")
             warn.set("string", "Not Enough Stock")
+            for dup in header.xpath(
+                "button[@string='Insufficient Transfer Inventory Details']"
+            ):
+                cond = dup.get("invisible") or "False"
+                dup.set("invisible", f"quotation_type == 'Repair' or ({cond})")
             warn.set("type", "object")
             warn.set("class", "btn-danger")
-            warn.set("invisible", "repair_stock_ok or state not in ('draft', 'sent')")
+            warn.set(
+                "invisible", "not repair_stock_short or state not in ('draft', 'sent')"
+            )
             header.insert(0, warn)
             break
 
